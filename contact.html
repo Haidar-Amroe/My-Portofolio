@@ -1,43 +1,302 @@
 <!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F7F3E8">
-<meta name="description" content="Kontak, profil GitHub, dan CV ringkas Muhammad Haidar Amru.">
-<title>Kontak | Haidar Amru</title>
-<meta property="og:title" content="Kontak | Haidar Amru">
-<meta property="og:description" content="Kontak, profil GitHub, dan CV ringkas Muhammad Haidar Amru.">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1B33'/%3E%3Ctext x='8' y='40' fill='%23DCC9A1' font-family='monospace' font-weight='bold' font-size='25'%3EHA.%3C/text%3E%3C/svg%3E">
-<script>(function(){try{var q=new URLSearchParams(location.search).get('theme'),s=localStorage.getItem('haidar-theme-sand'),r=performance.getEntriesByType('navigation')[0]?.type==='reload';document.documentElement.dataset.theme=location.protocol==='file:'&&(q==='dark'||q==='light')&&!(r&&s)?q:(s==='dark'?'dark':'light')}catch(e){var q=new URLSearchParams(location.search).get('theme');if(q==='dark'||q==='light')document.documentElement.dataset.theme=q}})();</script>
-<link rel="stylesheet" href="portfolio.css">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F3E8" />
+    <meta
+      name="description"
+      content="Kontak, profil GitHub, dan CV ringkas Muhammad Haidar Amru."
+    />
+    <title>Kontak | Haidar Amru</title>
+    <meta property="og:title" content="Kontak | Haidar Amru" />
+    <meta
+      property="og:description"
+      content="Kontak, profil GitHub, dan CV ringkas Muhammad Haidar Amru."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1B33'/%3E%3Ctext x='8' y='40' fill='%23DCC9A1' font-family='monospace' font-weight='bold' font-size='25'%3EHA.%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search).get("theme"),
+            s = localStorage.getItem("haidar-theme-sand"),
+            r =
+              performance.getEntriesByType("navigation")[0]?.type === "reload";
+          document.documentElement.dataset.theme =
+            location.protocol === "file:" &&
+            (q === "dark" || q === "light") &&
+            !(r && s)
+              ? q
+              : s === "dark"
+                ? "dark"
+                : "light";
+        } catch (e) {
+          var q = new URLSearchParams(location.search).get("theme");
+          if (q === "dark" || q === "light")
+            document.documentElement.dataset.theme = q;
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="portfolio.css" />
+  </head>
+  <body data-page="contact">
+    <a class="skip" href="#main">Langsung ke konten</a>
+    <header class="header">
+      <nav class="shell nav-shell" aria-label="Navigasi utama">
+        <a class="brand" href="index.html" data-route="home"
+          ><span class="brand-mark">HA.</span
+          ><span class="brand-name">Haidar Amru</span></a
+        >
+        <div class="nav-links" id="nav-links">
+          <a href="index.html" data-route="home">Home</a
+          ><a href="projects.html" data-route="about">Me &amp; My Projects</a
+          ><a href="experiments.html" data-route="playground">Experiment</a
+          ><a
+            href="contact.html"
+            data-route="contact"
+            class="active"
+            aria-current="page"
+            >Contact</a
+          >
+        </div>
+        <div class="nav-actions">
+          <button
+            class="icon-button quick-search"
+            id="palette-open"
+            aria-label="Buka command palette (Ctrl K)"
+            title="Command palette · Ctrl + K"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4 4" /></svg
+            ><kbd>Ctrl + K</kbd></button
+          ><a
+            class="button outline nav-github"
+            href="https://github.com/Haidar-Amroe"
+            target="_blank"
+            rel="noopener"
+            >GitHub <span aria-hidden="true">↗</span></a
+          ><button
+            class="icon-button"
+            id="theme-toggle"
+            aria-label="Ganti ke tema gelap"
+            title="Ganti tema"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20.9 13.3a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z" />
+            </svg></button
+          ><button
+            class="icon-button mobile-menu"
+            id="menu-toggle"
+            aria-label="Buka navigasi"
+            aria-expanded="false"
+            aria-controls="nav-links"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main id="main" class="shell page-main">
+      <section id="contact" class="section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Connect & collaborate</span>
+            <h1>Let's connect.</h1>
+          </div>
+        </div>
+        <div class="grid section-grid">
+          <article class="card github-card span-6">
+            <div class="github-title">
+              <span class="mini-icon"
+                ><svg viewBox="0 0 16 16" fill="currentColor">
+                  <path
+                    d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                  /></svg
+              ></span>
+              <div>
+                <h3>GitHub activity</h3>
+                <p>@Haidar-Amroe</p>
+              </div>
+            </div>
+            <p>Repositori dan aktivitas terbaru melalui data publik GitHub.</p>
+            <div class="github-meta" aria-label="Statistik GitHub">
+              <div class="gh-number">
+                <strong id="gh-repos">—</strong><span>Public repos</span>
+              </div>
+              <div class="gh-number">
+                <strong id="gh-followers">—</strong><span>Followers</span>
+              </div>
+              <div class="gh-number">
+                <strong id="gh-following">—</strong><span>Following</span>
+              </div>
+            </div>
+            <div id="gh-list" class="gh-repos" hidden></div>
+            <div class="github-actions">
+              <button id="github-load" class="button outline">
+                Muat data GitHub ↻</button
+              ><a
+                class="button outline"
+                href="https://github.com/Haidar-Amroe"
+                target="_blank"
+                rel="noopener"
+                >Buka profil ↗</a
+              >
+            </div>
+            <p class="github-status" id="github-status" aria-live="polite">
+              Data publik GitHub akan dimuat secara otomatis.
+            </p>
+          </article>
+          <article class="card contact-card span-6">
+            <span class="eyebrow">~/contact</span>
+            <h2>Let's build<br />something.</h2>
+            <p>
+              Saya terbuka untuk berdiskusi tentang teknologi, belajar bersama,
+              dan berkolaborasi dalam proyek pengembangan perangkat lunak.
+            </p>
+            <div class="contact-actions">
+              <a class="button cream" href="mailto:haidaramru@student.uns.ac.id"
+                >Email ↗</a
+              ><a
+                class="button ghost-light"
+                href="https://github.com/Haidar-Amroe"
+                target="_blank"
+                rel="noopener"
+                >GitHub ↗</a
+              ><button
+                class="button ghost-light"
+                id="copy-email"
+                data-copy="haidaramru@student.uns.ac.id"
+              >
+                Salin email</button
+              ><button
+                class="button ghost-light"
+                id="copy-username"
+                data-copy="Haidar-Amroe"
+              >
+                Salin username</button
+              ><button class="button ghost-light" data-download-profile>
+                Unduh CV ringkas ↓
+              </button>
+            </div>
+            <p class="contact-note">
+              Email akademik:
+              <a href="mailto:haidaramru@student.uns.ac.id"
+                >haidaramru@student.uns.ac.id</a
+              >. CV ringkas dapat ditinjau dan dicetak sebagai PDF.
+            </p>
+          </article>
+        </div>
+      </section>
+      <footer class="footer">
+        <span>© 2026 Muhammad Haidar Amru.</span>
+      </footer>
+    </main>
 
-</head>
-<body data-page="contact">
-<a class="skip" href="#main">Langsung ke konten</a>
-<header class="header">
-  <nav class="shell nav-shell" aria-label="Navigasi utama">
-    <a class="brand" href="index.html" data-route="home"><span class="brand-mark">HA.</span><span class="brand-name">Haidar Amru</span></a>
-    <div class="nav-links" id="nav-links"><a href="index.html" data-route="home">Beranda</a><a href="projects.html" data-route="about">Me &amp; My Projects</a><a href="experiments.html" data-route="playground">Eksperimen</a><a href="contact.html" data-route="contact" class="active" aria-current="page">Kontak</a></div>
-    <div class="nav-actions"><button class="icon-button quick-search" id="palette-open" aria-label="Buka command palette (Ctrl K)" title="Command palette · Ctrl + K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><kbd>Ctrl + K</kbd></button><a class="button outline nav-github" href="https://github.com/Haidar-Amroe" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><button class="icon-button" id="theme-toggle" aria-label="Ganti ke tema gelap" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.3a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/></svg></button><button class="icon-button mobile-menu" id="menu-toggle" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
-  </nav>
-</header>
-<main id="main" class="shell page-main">
-  <section id="contact" class="section">
-    <div class="section-head"><div><span class="eyebrow">Connect & collaborate</span><h1>Let's connect.</h1></div><p>Lihat aktivitas pengembangan saya dan temukan profil saya di GitHub.</p></div>
-    <div class="grid section-grid">
-      <article class="card github-card span-6"><div class="github-title"><span class="mini-icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span><div><h3>GitHub activity</h3><p>@Haidar-Amroe</p></div></div><p>Repositori dan aktivitas terbaru melalui data publik GitHub.</p><div class="github-meta" aria-label="Statistik GitHub"><div class="gh-number"><strong id="gh-repos">—</strong><span>Public repos</span></div><div class="gh-number"><strong id="gh-followers">—</strong><span>Followers</span></div><div class="gh-number"><strong id="gh-following">—</strong><span>Following</span></div></div><div id="gh-list" class="gh-repos" hidden></div><div class="github-actions"><button id="github-load" class="button outline">Muat data GitHub ↻</button><a class="button outline" href="https://github.com/Haidar-Amroe" target="_blank" rel="noopener">Buka profil ↗</a></div><p class="github-status" id="github-status" aria-live="polite">Data publik GitHub akan dimuat secara otomatis.</p></article>
-      <article class="card contact-card span-6"><span class="eyebrow">~/contact</span><h2>Let's build<br>something.</h2><p>Saya terbuka untuk berdiskusi tentang teknologi, belajar bersama, dan berkolaborasi dalam proyek pengembangan perangkat lunak.</p><div class="contact-actions"><a class="button cream" href="mailto:haidaramru@student.uns.ac.id">Email ↗</a><a class="button ghost-light" href="https://github.com/Haidar-Amroe" target="_blank" rel="noopener">GitHub ↗</a><button class="button ghost-light" id="copy-email" data-copy="haidaramru@student.uns.ac.id">Salin email</button><button class="button ghost-light" id="copy-username" data-copy="Haidar-Amroe">Salin username</button><button class="button ghost-light" data-download-profile>Unduh CV ringkas ↓</button></div><p class="contact-note">Email akademik: <a href="mailto:haidaramru@student.uns.ac.id">haidaramru@student.uns.ac.id</a>. CV ringkas dapat ditinjau dan dicetak sebagai PDF.</p></article>
-    </div>
-  </section>
-  <footer class="footer"><span>© 2026 Muhammad Haidar Amru.</span><a href="#main">Back to top ↑</a></footer>
-</main>
-
-<dialog id="case-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><button class="dialog-close" id="close-dialog" aria-label="Tutup detail">×</button><span class="eyebrow" id="dialog-type"></span><h2 id="dialog-title"></h2><p id="dialog-summary"></p></div><div class="dialog-body" id="dialog-body"></div></dialog><div class="toast" id="toast" role="status"></div>
-<dialog id="lab-dialog" class="lab-dialog" aria-labelledby="lab-dialog-title"><div class="dialog-top"><button class="dialog-close" id="close-lab" aria-label="Tutup coding lab">×</button><span class="eyebrow">Coding lab · Browser experiment</span><h2 id="lab-dialog-title"></h2><p id="lab-dialog-desc"></p></div><div id="interactive-body" class="interactive-body"></div></dialog>
-<dialog id="palette-dialog" class="palette-dialog" aria-label="Command palette"><div class="palette-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input id="palette-input" role="combobox" aria-label="Cari aksi atau section" aria-controls="palette-list" aria-autocomplete="list" aria-expanded="true" placeholder="Cari section, lab, atau aksi…" autocomplete="off"><button type="button" class="palette-close" id="palette-close" aria-label="Tutup pencarian" title="Tutup pencarian (Esc)">×</button></div><div id="palette-list" class="palette-list" role="listbox" aria-label="Daftar aksi"></div><div class="palette-footer"><span>↑ ↓ navigasi · Enter pilih</span><span>Ctrl + K</span></div></dialog>
-<script src="portfolio.js" defer></script>
-</body>
+    <dialog id="case-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-top">
+        <button
+          class="dialog-close"
+          id="close-dialog"
+          aria-label="Tutup detail"
+        >
+          ×</button
+        ><span class="eyebrow" id="dialog-type"></span>
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-summary"></p>
+      </div>
+      <div class="dialog-body" id="dialog-body"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <dialog
+      id="lab-dialog"
+      class="lab-dialog"
+      aria-labelledby="lab-dialog-title"
+    >
+      <div class="dialog-top">
+        <button
+          class="dialog-close"
+          id="close-lab"
+          aria-label="Tutup coding lab"
+        >
+          ×</button
+        ><span class="eyebrow">Coding lab · Browser experiment</span>
+        <h2 id="lab-dialog-title"></h2>
+        <p id="lab-dialog-desc"></p>
+      </div>
+      <div id="interactive-body" class="interactive-body"></div>
+    </dialog>
+    <dialog
+      id="palette-dialog"
+      class="palette-dialog"
+      aria-label="Command palette"
+    >
+      <div class="palette-search">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        >
+          <circle cx="10.8" cy="10.8" r="6.8" />
+          <path d="m16 16 4 4" /></svg
+        ><input
+          id="palette-input"
+          role="combobox"
+          aria-label="Cari aksi atau section"
+          aria-controls="palette-list"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          placeholder="Cari section, lab, atau aksi…"
+          autocomplete="off"
+        /><button
+          type="button"
+          class="palette-close"
+          id="palette-close"
+          aria-label="Tutup pencarian"
+          title="Tutup pencarian (Esc)"
+        >
+          ×
+        </button>
+      </div>
+      <div
+        id="palette-list"
+        class="palette-list"
+        role="listbox"
+        aria-label="Daftar aksi"
+      ></div>
+      <div class="palette-footer">
+        <span>↑ ↓ navigasi · Enter pilih</span><span>Ctrl + K</span>
+      </div>
+    </dialog>
+    <script src="portfolio.js" defer></script>
+  </body>
 </html>
