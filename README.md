@@ -104,5 +104,6 @@ To deploy your own copy, import the repository into Vercel, select the **Other**
 
 - **Portfolio:** [haidar-amroe-portofolio.vercel.app](https://haidar-amroe-portofolio.vercel.app/)
 - **GitHub:** [@Haidar-Amroe](https://github.com/Haidar-Amroe)
+- **Instagram:** [@haidar_amroe](https://www.instagram.com/haidar_amroe/)
 
 Feedback and suggestions are welcome.
