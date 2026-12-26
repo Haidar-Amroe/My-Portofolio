@@ -3464,35 +3464,35 @@ button.quick-search svg {
 .filter:active {
   transform: scale(0.97);
 }
-.project-grid.filter-exit {
-  opacity: 0;
-  transform: translateY(5px);
-  transition:
-    opacity 0.13s ease-in,
-    transform 0.13s ease-in;
+/* FLIP: keep outgoing cards out of layout and measure real destination boxes. */
+#project-grid {
+  position: relative;
+}
+#project-grid .project-card.filter-flip {
+  transform: none;
+  transform-origin: top left;
+  transition: none !important;
+  will-change: transform, opacity;
+}
+#project-grid .project-card.filter-exiting {
+  position: absolute;
+  grid-column: auto !important;
+  grid-row: auto !important;
+  justify-self: auto !important;
+  align-self: auto !important;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  z-index: 3;
   pointer-events: none;
 }
-@keyframes project-filter-enter {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.project-grid.filter-enter {
-  animation: project-filter-enter 0.24s ease-out both;
+#project-grid .project-card.filter-exiting::after {
+  opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .filter,
-  .project-grid.filter-exit,
-  .project-grid.filter-enter {
+  .filter {
     transition: none !important;
-    animation: none !important;
     transform: none !important;
-    opacity: 1 !important;
   }
 }
 
@@ -4463,11 +4463,11 @@ html.lenis dialog {
 .spotlight-card {
   position: relative;
   isolation: isolate;
-  --spotlight-color: rgba(45, 108, 223, 0.16);
+  --spotlight-color: rgba(45, 108, 223, 0.09);
 }
 [data-theme="dark"] .spotlight-card,
 .spotlight-card.contact-card {
-  --spotlight-color: rgba(220, 201, 161, 0.14);
+  --spotlight-color: rgba(220, 201, 161, 0.08);
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .spotlight-card::after {
@@ -4477,7 +4477,7 @@ html.lenis dialog {
     z-index: 2;
     border-radius: inherit;
     pointer-events: none;
-    background: radial-gradient(circle 235px at var(--spot-x, 50%) var(--spot-y, 50%), var(--spotlight-color), transparent 75%);
+    background: radial-gradient(circle 125px at var(--spot-x, 50%) var(--spot-y, 50%), var(--spotlight-color), transparent 80%);
     opacity: 0;
     transition: opacity 180ms ease;
   }

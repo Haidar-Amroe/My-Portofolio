@@ -615,6 +615,8 @@ if (output && input) {
   updateTerminalCompletion();
 }
 // Project filtering and demos
+// A user-triggered filter takes ownership of the cards from the scroll reveal.
+let finishBentoReveal = () => {};
 function initProjectFilters() {
   const grid = $("#project-grid");
   if (!grid) return;
@@ -622,16 +624,18 @@ function initProjectFilters() {
     cards = $$(".project-card", grid);
   const status = $("#project-filter-status"),
     empty = $("#empty-projects");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const active = new Map();
   let requested =
     buttons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset
       .filter || "all";
-  let exitTimer = 0,
-    enterTimer = 0;
+
+  const matchesFilter = (card, filter) =>
+    filter === "all" || card.dataset.category.split(/\s+/).includes(filter);
   function render(filter) {
     let count = 0;
     cards.forEach((card) => {
-      const show =
-        filter === "all" || card.dataset.category.split(/\s+/).includes(filter);
+      const show = matchesFilter(card, filter);
       card.hidden = !show;
       if (show) count++;
     });
@@ -643,35 +647,136 @@ function initProjectFilters() {
         ? count + " proyek"
         : "Tidak ada proyek di kategori ini.";
   }
+  function syncBusy() {
+    grid.setAttribute("aria-busy", String(active.size !== 0));
+  }
+  function clearCard(card) {
+    const exiting = card.classList.contains("filter-exiting");
+    if (exiting) {
+      card.hidden = !matchesFilter(card, requested);
+      card.inert = false;
+      card.removeAttribute("aria-hidden");
+      ["left", "top", "width", "height"].forEach((property) =>
+        card.style.removeProperty(property),
+      );
+    }
+    card.classList.remove("filter-flip", "filter-exiting");
+  }
+  function settleAnimations() {
+    for (const [card, animation] of active) {
+      animation.cancel();
+      clearCard(card);
+    }
+    active.clear();
+    syncBusy();
+  }
+  function animateCard(card, keyframes, options) {
+    try {
+      const animation = card.animate(keyframes, { fill: "both", ...options });
+      active.set(card, animation);
+      const complete = () => {
+        // A rapid filter click may already have replaced this animation.
+        if (active.get(card) !== animation) return;
+        active.delete(card);
+        animation.cancel();
+        clearCard(card);
+        syncBusy();
+      };
+      animation.finished.then(complete, complete);
+    } catch (_) {
+      clearCard(card);
+    }
+  }
+  function measure(card) {
+    const rect = card.getBoundingClientRect();
+    return {
+      left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+      opacity: Number.parseFloat(getComputedStyle(card).opacity) || 0,
+    };
+  }
+
   function select(button) {
     const next = button.dataset.filter;
     if (next === requested) return;
+    const animate = !reduced.matches && cards.every((card) => typeof card.animate === "function");
+    // FIRST: sample the currently visible positions, including an interrupted FLIP.
+    cards.forEach((card) => finishBentoReveal(card));
+    const first = new Map();
+    if (animate)
+      cards.filter((card) => !card.hidden).forEach((card) => {
+        const box = measure(card);
+        if (box.width > 0 && box.height > 0) first.set(card, box);
+      });
+    settleAnimations();
+
+    const focused = document.activeElement;
+    if (cards.some((card) => !matchesFilter(card, next) && card.contains(focused)))
+      button.focus({ preventScroll: true });
     requested = next;
     buttons.forEach((b) =>
       b.setAttribute("aria-pressed", String(b === button)),
     );
-    clearTimeout(exitTimer);
-    clearTimeout(enterTimer);
-    grid.classList.remove("filter-enter");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      grid.classList.remove("filter-exit");
-      render(next);
-      grid.setAttribute("aria-busy", "false");
-      return;
-    }
-    grid.setAttribute("aria-busy", "true");
-    grid.classList.add("filter-exit");
-    exitTimer = setTimeout(() => {
-      render(requested);
-      grid.classList.remove("filter-exit");
-      grid.classList.add("filter-enter");
-      grid.setAttribute("aria-busy", "false");
-      enterTimer = setTimeout(() => grid.classList.remove("filter-enter"), 250);
-    }, 130);
+    // LAST: update the real grid in one step, keeping its existing responsive rules.
+    render(next);
+    if (!animate) return;
+    const visible = cards.filter((card) => !card.hidden);
+    visible.forEach((card) => card.classList.add("filter-flip"));
+    const last = new Map(visible.map((card) => [card, measure(card)]));
+    const gridRect = grid.getBoundingClientRect();
+    const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+    // INVERT + PLAY: retained cards travel from the previous box to the new one.
+    let entering = 0;
+    visible.forEach((card) => {
+      const from = first.get(card), to = last.get(card);
+      if (!to.width || !to.height) { clearCard(card); return; }
+      if (from) {
+        const dx = from.left - to.left, dy = from.top - to.top;
+        const sx = from.width / to.width, sy = from.height / to.height;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 &&
+            Math.abs(sy - 1) < 0.01 && from.opacity > 0.99) {
+          clearCard(card);
+          return;
+        }
+        animateCard(card, [
+          { transform: "translate(" + dx + "px, " + dy + "px) scale(" + sx + ", " + sy + ")", opacity: from.opacity },
+          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
+        ], { duration: 340, easing: ease });
+      } else {
+        animateCard(card, [
+          { transform: "translateY(10px) scale(.98)", opacity: 0 },
+          { transform: "translateY(0px) scale(1)", opacity: 1 },
+        ], { duration: 280, delay: Math.min(entering++, 3) * 25, easing: ease });
+      }
+    });
+
+    // Outgoing cards fade at their old position without occupying a grid cell.
+    // Reuse the real nodes so interactive previews never acquire duplicate IDs.
+    first.forEach((from, card) => {
+      if (matchesFilter(card, next) || from.opacity < 0.01 || !("inert" in card)) return;
+      card.classList.add("filter-flip", "filter-exiting");
+      card.inert = true;
+      card.setAttribute("aria-hidden", "true");
+      card.style.left = (from.left - gridRect.left - grid.clientLeft) + "px";
+      card.style.top = (from.top - gridRect.top - grid.clientTop) + "px";
+      card.style.width = from.width + "px";
+      card.style.height = from.height + "px";
+      card.hidden = false;
+      animateCard(card, [
+        { transform: "translateY(0px) scale(1)", opacity: from.opacity },
+        { transform: "translateY(-6px) scale(.98)", opacity: 0 },
+      ], { duration: 180, easing: "ease-out" });
+    });
+    syncBusy();
   }
+
   buttons.forEach((button) =>
     button.addEventListener("click", () => select(button)),
   );
+  // Settle cleanly on viewport changes, reduced-motion changes or BFCache exit.
+  window.addEventListener("resize", settleAnimations, { passive: true });
+  window.addEventListener("pagehide", settleAnimations);
+  reduced.addEventListener("change", () => { if (reduced.matches) settleAnimations(); });
 }
 initProjectFilters();
 const rupiah = (n) => "Rp" + n.toLocaleString("id-ID");
@@ -2507,6 +2612,13 @@ function initBentoReveal() {
     (entries) => revealBatch(entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)),
     { rootMargin: "0px 0px 35px 0px", threshold: 0.04 },
   );
+  finishBentoReveal = (card) => {
+    observer.unobserve(card);
+    seen.add(card);
+    window.portfolioMotion?.finishCardReveal(card);
+    card.classList.remove("reveal-pending", "reveal-in");
+    card.style.removeProperty("--reveal-delay");
+  };
   const visible = [];
   const restored = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   cards.forEach((card) => {
@@ -2521,13 +2633,7 @@ function initBentoReveal() {
       observer.observe(card);
     }
     // Keyboard focus must never land on an invisible or delayed card.
-    card.addEventListener("focusin", () => {
-      observer.unobserve(card);
-      seen.add(card);
-      window.portfolioMotion?.finishCardReveal(card);
-      card.classList.remove("reveal-pending", "reveal-in");
-      card.style.removeProperty("--reveal-delay");
-    });
+    card.addEventListener("focusin", () => finishBentoReveal(card));
   });
   revealBatch(visible);
   reduced.addEventListener("change", () => {
