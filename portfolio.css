@@ -4358,3 +4358,37 @@ dialog {
     transform: none;
   }
 }
+
+/* Optional GSAP/Lenis layer — keep CSS animation fallbacks intact. */
+html[data-motion-engine="gsap"] .page-main,
+html[data-motion-engine="gsap"].page-leaving .page-main,
+html[data-motion-engine="gsap"] dialog.motion-dialog[open] {
+  animation: none !important;
+}
+
+.motion-tween {
+  transition: none !important;
+}
+
+/* Lenis controls scrolling only while its instance is active. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis {
+  scroll-behavior: auto !important;
+}
+
+html.lenis .terminal-output,
+html.lenis .med-list,
+html.lenis .palette-list,
+html.lenis dialog {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.lenis {
+    scroll-behavior: auto !important;
+  }
+}

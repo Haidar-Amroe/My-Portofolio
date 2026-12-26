@@ -54,6 +54,7 @@ function navigatePage(target) {
   }
   pageNavigating = true;
   root.classList.add("page-leaving");
+  if (window.portfolioMotion?.leavePage(() => location.assign(url))) return;
   window.setTimeout(() => location.assign(url), 160);
 }
 window.addEventListener("pageshow", () => {
@@ -289,12 +290,14 @@ function scrollToSection(id) {
   id = normalizeSection(id);
   const target = document.getElementById(id);
   if (target) {
-    target.scrollIntoView({
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-      block: "start",
-    });
+    if (!window.portfolioMotion?.scrollTo(target)) {
+      target.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+    }
     try {
       window.history.replaceState(window.history.state, "", "#" + id);
     } catch (_) {}
@@ -1029,6 +1032,7 @@ function openCase(key) {
     body.append(links);
   }
   dialog.showModal();
+  window.portfolioMotion?.animateDialog(dialog);
   dialog.scrollTop = 0;
   $("#close-dialog").focus();
 }
@@ -1700,6 +1704,7 @@ function openLab(key) {
     logic: setupLogic,
   })[key]();
   labDialog.showModal();
+  window.portfolioMotion?.animateDialog(labDialog);
   labDialog.scrollTop = 0;
   $("#close-lab").focus();
 }
@@ -2168,6 +2173,7 @@ function openPalette() {
   paletteInput.value = "";
   renderPalette();
   paletteDialog.showModal();
+  window.portfolioMotion?.animateDialog(paletteDialog);
   paletteInput.focus();
 }
 $("#palette-open").addEventListener("click", openPalette);
@@ -2329,8 +2335,10 @@ if (
     (entries) =>
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.remove("reveal-pending");
-          entry.target.classList.add("reveal-in");
+          if (!window.portfolioMotion?.revealCard(entry.target)) {
+            entry.target.classList.remove("reveal-pending");
+            entry.target.classList.add("reveal-in");
+          }
           reveal.unobserve(entry.target);
         }
       }),
@@ -2387,14 +2395,15 @@ const updateTopButton = () =>
   topButton.classList.toggle("visible", window.scrollY > 480);
 window.addEventListener("scroll", updateTopButton, { passive: true });
 updateTopButton();
-topButton.addEventListener("click", () =>
+topButton.addEventListener("click", () => {
+  if (window.portfolioMotion?.scrollTo(0)) return;
   window.scrollTo({
     top: 0,
     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "auto"
       : "smooth",
-  }),
-);
+  });
+});
 
 // Browser-only adaptation of FIFO and the scan/undo stack in the Java POS.
 function initRetailDemo() {
