@@ -16,6 +16,10 @@
   --sans: "Segoe UI", Arial, sans-serif;
   --accent-text: #224fa7;
   --terminal: #08172a;
+  --header-glass: rgba(247, 243, 232, 0.78);
+  --header-menu-glass: rgba(247, 243, 232, 0.88);
+  --header-line: rgba(18, 53, 91, 0.14);
+  --header-shadow: 0 5px 20px rgba(10, 27, 51, 0.055);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -27,6 +31,10 @@
   --soft: #1a3451;
   --shadow: 0 16px 42px rgba(0, 0, 0, 0.18);
   --accent-text: #a5c4ff;
+  --header-glass: rgba(10, 27, 51, 0.78);
+  --header-menu-glass: rgba(10, 27, 51, 0.88);
+  --header-line: rgba(220, 201, 161, 0.16);
+  --header-shadow: 0 5px 20px rgba(0, 0, 0, 0.16);
   color-scheme: dark;
 }
 [hidden] {
@@ -273,14 +281,61 @@ section[id] {
 .span-12 {
   grid-column: span 12;
 }
-/* navigation */
+/* Sticky navigation with a separate glass layer for the mobile dropdown. */
 .header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  border-bottom: 1px solid var(--header-line);
+  box-shadow: var(--header-shadow);
+}
+.header .nav-links a:not(.active):not(:hover) {
+  color: var(--text);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header {
+    background: transparent;
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--header-glass);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    transition: background-color 0.2s ease;
+  }
+  @media (max-width: 780px) {
+    .header .nav-links {
+      background: var(--header-menu-glass);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      backdrop-filter: blur(18px) saturate(145%);
+      border-bottom-color: var(--header-line);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .header {
+    background: Canvas;
+    border-bottom-color: CanvasText;
+    box-shadow: none;
+  }
+  .header::before {
+    display: none;
+  }
+  .header .nav-links {
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .nav-shell {
   display: flex;
