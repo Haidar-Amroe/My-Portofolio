@@ -124,7 +124,15 @@ function updateNavigationTheme() {
 }
 // Theme and navigation
 const themeBtn = $("#theme-toggle");
-function applyTheme(mode) {
+let themeTransitionTimer;
+function applyTheme(mode, animate = false) {
+  const changed = root.dataset.theme !== mode;
+  const motion = animate && changed && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (motion) {
+    clearTimeout(themeTransitionTimer);
+    root.classList.add("theme-transition");
+    themeTransitionTimer = setTimeout(() => root.classList.remove("theme-transition"), 350);
+  }
   root.dataset.theme = mode;
   document.querySelector("meta[name=theme-color]").content =
     mode === "dark" ? "#0A1B33" : "#F7F3E8";
@@ -147,6 +155,14 @@ function applyTheme(mode) {
     } catch (_) {}
     updateNavigationTheme();
   }
+  if (motion)
+    themeBtn.querySelector("svg")?.animate?.(
+      [
+        { transform: "rotate(-35deg) scale(.7)", opacity: 0.25 },
+        { transform: "rotate(0) scale(1)", opacity: 1 },
+      ],
+      { duration: 280, easing: "ease-out" },
+    );
 }
 let storedTheme = "";
 try {
@@ -165,15 +181,7 @@ applyTheme(
       : "light",
 );
 themeBtn.addEventListener("click", () => {
-  applyTheme(root.dataset.theme === "dark" ? "light" : "dark");
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-    themeBtn.querySelector("svg")?.animate(
-      [
-        { transform: "rotate(-35deg) scale(.7)", opacity: 0.25 },
-        { transform: "rotate(0) scale(1)", opacity: 1 },
-      ],
-      { duration: 260, easing: "ease-out" },
-    );
+  applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true);
 });
 updateNavigationTheme();
 const menuBtn = $("#menu-toggle"),
@@ -265,15 +273,77 @@ $$("[data-download-profile]").forEach((b) =>
 // Interactive terminal
 const output = $("#terminal-output"),
   input = $("#terminal-input");
-let history = [],
-  historyIndex = 0,
+const terminalHistoryKey = "haidar-terminal-history-v1";
+const terminalReduced = matchMedia("(prefers-reduced-motion: reduce)");
+function loadTerminalHistory() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(terminalHistoryKey) || "[]");
+    if (Array.isArray(saved))
+      return saved.filter((item) => typeof item === "string" && item.length > 0 && item.length <= 100).slice(-40);
+  } catch (_) {}
+  return [];
+}
+let history = output && input ? loadTerminalHistory() : [],
+  historyIndex = history.length,
   historyDraft = "";
+function rememberCommand(value) {
+  history.push(value);
+  if (history.length > 40) history = history.slice(-40);
+  historyIndex = history.length;
+  historyDraft = "";
+  try { sessionStorage.setItem(terminalHistoryKey, JSON.stringify(history)); } catch (_) {}
+}
+function appendTerminalLog(line) {
+  output.append(line);
+  output.scrollTop = output.scrollHeight;
+}
+function terminalLine(parent, text, index, link) {
+  const row = document.createElement("span");
+  row.className = "term-line";
+  row.style.setProperty("--term-delay", Math.min(index * 28, 196) + "ms");
+  if (link) row.append(link);
+  else row.textContent = text || "\u00a0";
+  parent.append(row);
+}
 function termPrint(str, kind = "") {
   const line = document.createElement("span");
   line.className = "term-log" + (kind ? " " + kind : "");
-  line.textContent = str;
-  output.append(line);
-  output.scrollTop = output.scrollHeight;
+  // All text is added immediately; only its visual entrance is staggered.
+  if (!terminalReduced.matches && str.includes("\n") && kind !== "cmd") {
+    line.classList.add("term-stagger");
+    str.split("\n").forEach((text, index) => terminalLine(line, text, index));
+  } else line.textContent = str;
+  appendTerminalLog(line);
+}
+const terminalProjects = [
+  ["heldkarp", "Held-Karp MCOP Route Planning"],
+  ["medical", "FATISDA Medical Center"],
+  ["vct", "VCT Pacific 2026 Database Mockup"],
+  ["chaoscrt", "ChaosCRT - Image Cryptography"],
+  ["retail", "Retail Shop Management"],
+  ["tasktics", "Tasktics"],
+  ["chess", "Digital Chess Timer"],
+  ["mathgame", "Math Games Adventure"],
+];
+function termProjects() {
+  const log = document.createElement("span");
+  log.className = "term-log term-stagger";
+  terminalLine(log, "Featured projects:", 0);
+  terminalProjects.forEach(([key, title], index) => {
+    const link = document.createElement("a");
+    link.className = "term-project-link";
+    link.href = sectionURL("projects", { case: key }).href;
+    link.textContent = "  " + String(index + 1).padStart(2, "0") + " " + title + " \u2197";
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openCase(key);
+    });
+    terminalLine(log, "", index + 1, link);
+  });
+  terminalLine(log, "", terminalProjects.length + 1);
+  terminalLine(log, "Pilih proyek atau ketik go projects.", terminalProjects.length + 2);
+  appendTerminalLog(log);
 }
 function termWelcome() {
   output.replaceChildren();
@@ -327,10 +397,7 @@ const commands = {
     termPrint(
       "Muhammad Haidar Amru\nInformatics student at UNS, FATISDA.\nInterested in software development, algorithms, and problem solving.",
     ),
-  projects: () =>
-    termPrint(
-      "Featured projects:\n  01 Held-Karp MCOP Route Planning\n  02 FATISDA Medical Center\n  03 VCT Pacific 2026 Database Mockup\n  04 ChaosCRT — Image Cryptography\n  05 Retail Shop Management\n  06 Tasktics\n  07 Digital Chess Timer\n  08 Math Games Adventure\n\nKetik go projects untuk melihat case study.",
-    ),
+  projects: termProjects,
   skills: () =>
     termPrint(
       "Projects: C, Python, HTML, CSS, Git.\nAcademic practice: Java, C++, Kotlin, JavaScript, SQL, Java Swing.\nExploration: React, Next.js, API & database.\n\nKetik go skills untuk toolbox.",
@@ -407,9 +474,7 @@ const allCommands = [
 function executeCommand(raw) {
   const cmd = raw.trim().toLowerCase().replace(/\s+/g, " ");
   if (!cmd) return;
-  history.push(raw.trim());
-  historyIndex = history.length;
-  historyDraft = "";
+  rememberCommand(raw.trim());
   termPrint("❯ " + raw.trim(), "cmd");
   if (Object.hasOwn(commands, cmd)) {
     commands[cmd]();
@@ -423,16 +488,103 @@ function executeCommand(raw) {
       return;
     }
   }
-  termPrint(
-    "Command not found: " + cmd + "\nKetik help untuk bantuan.",
-    "error",
-  );
+  termPrint("Command not found: " + cmd, "error");
+  printCommandSuggestions(cmd);
+}
+// Prefix completion plus a small edit-distance search for common typos.
+function commandMatches(value) {
+  const query = value.toLowerCase();
+  if (!query || allCommands.includes(query)) return [];
+  return allCommands.filter((command) => command.startsWith(query));
+}
+function editDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const old = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = old;
+    }
+  }
+  return row[b.length];
+}
+function suggestCommands(query) {
+  const limit = Math.max(1, Math.min(3, Math.ceil(query.length / 3)));
+  return allCommands
+    .map((command) => ({ command, score: command.startsWith(query) ? 0 : editDistance(query, command) }))
+    .filter(({ score }) => score <= limit)
+    .sort((a, b) => a.score - b.score || a.command.length - b.command.length)
+    .slice(0, 3)
+    .map(({ command }) => command);
+}
+let updateTerminalCompletion = () => {};
+function fillTerminalCommand(command) {
+  input.value = command;
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(command.length, command.length);
+  updateTerminalCompletion();
+}
+function printCommandSuggestions(query) {
+  const suggestions = suggestCommands(query);
+  if (!suggestions.length) { termPrint("Ketik help untuk bantuan."); return; }
+  const log = document.createElement("span");
+  log.className = "term-log term-suggestions";
+  log.append(document.createTextNode("Mungkin maksudmu: "));
+  suggestions.forEach((command) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = command;
+    button.addEventListener("click", () => fillTerminalCommand(command));
+    log.append(button);
+  });
+  appendTerminalLog(log);
 }
 if (output && input) {
-  $("#terminal-form").addEventListener("submit", (e) => {
+  const form = $("#terminal-form");
+  const wrap = document.createElement("span");
+  wrap.className = "terminal-input-wrap";
+  input.before(wrap);
+  wrap.append(input);
+  const ghost = document.createElement("span");
+  ghost.className = "terminal-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.hidden = true;
+  const ghostPrefix = document.createElement("span");
+  ghostPrefix.className = "terminal-ghost-prefix";
+  const ghostTail = document.createElement("span");
+  ghost.append(ghostPrefix, ghostTail);
+  wrap.append(ghost);
+  const hint = $(".terminal-hint");
+  hint.id = "terminal-completion-hint";
+  input.setAttribute("aria-describedby", hint.id);
+  const complete = document.createElement("button");
+  complete.type = "button";
+  complete.className = "terminal-completion";
+  complete.hidden = true;
+  hint.append(complete);
+  let candidate = "";
+  updateTerminalCompletion = () => {
+    const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+    const matches = commandMatches(input.value);
+    candidate = atEnd && matches.length === 1 ? matches[0] : "";
+    ghost.hidden = !candidate || document.activeElement !== input;
+    ghostPrefix.textContent = input.value;
+    ghostTail.textContent = candidate ? candidate.slice(input.value.length) : "";
+    complete.hidden = !candidate;
+    complete.textContent = candidate ? "Lengkapi: " + candidate : "";
+    wrap.classList.toggle("terminal-idle", !input.value && document.activeElement !== input);
+  };
+  complete.addEventListener("click", () => { if (candidate) fillTerminalCommand(candidate); });
+  ["input", "focus", "blur", "click", "select", "keyup"].forEach((event) =>
+    input.addEventListener(event, updateTerminalCompletion),
+  );
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const value = input.value;
     input.value = "";
+    updateTerminalCompletion();
     executeCommand(value);
   });
   $$("[data-cmd]").forEach((b) =>
@@ -443,6 +595,7 @@ if (output && input) {
     termPrint("Terminal cleared. Ketik help.", "accent");
   });
   input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
     if (e.key === "ArrowUp" && history.length) {
       e.preventDefault();
       if (historyIndex === history.length) historyDraft = input.value;
@@ -451,18 +604,15 @@ if (output && input) {
     } else if (e.key === "ArrowDown" && history.length) {
       e.preventDefault();
       historyIndex = Math.min(history.length, historyIndex + 1);
-      input.value =
-        historyIndex === history.length ? historyDraft : history[historyIndex];
-    } else if (e.key === "Tab" && !e.shiftKey && input.value.trim()) {
-      const query = input.value.trim().toLowerCase(),
-        matches = allCommands.filter((c) => c.startsWith(query));
-      if (matches.length === 1 && matches[0] !== query) {
-        e.preventDefault();
-        input.value = matches[0];
-      }
+      input.value = historyIndex === history.length ? historyDraft : history[historyIndex];
+    } else if ((e.key === "Tab" && !e.shiftKey || e.key === "ArrowRight" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) && candidate) {
+      e.preventDefault();
+      fillTerminalCommand(candidate);
     }
+    updateTerminalCompletion();
   });
   termWelcome();
+  updateTerminalCompletion();
 }
 // Project filtering and demos
 function initProjectFilters() {
@@ -2118,7 +2268,7 @@ const paletteCommands = [
   [
     "Ganti light / dark mode",
     "Aksi",
-    () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark"),
+    () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true),
   ],
 ];
 function selectPalette(index) {
@@ -2326,31 +2476,151 @@ if (pendingCase || pendingLab) {
     window.history.replaceState(window.history.state, "", url.href);
   } catch (_) {}
 }
-// Reveal only below-fold content; reduced-motion users see all cards immediately.
-if (
-  "IntersectionObserver" in window &&
-  !matchMedia("(prefers-reduced-motion: reduce)").matches
-) {
-  const reveal = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          if (!window.portfolioMotion?.revealCard(entry.target)) {
-            entry.target.classList.remove("reveal-pending");
-            entry.target.classList.add("reveal-in");
-          }
-          reveal.unobserve(entry.target);
+// Reveal bento cards in short batches without hiding content when motion is disabled.
+function initBentoReveal() {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  if (!("IntersectionObserver" in window) || reduced.matches) return;
+  const cards = $$("main .card");
+  const order = new Map(cards.map((card, index) => [card, index]));
+  const seen = new Set();
+  function revealOne(card, delay) {
+    if (seen.has(card) || card.hidden || reduced.matches) return;
+    seen.add(card);
+    observer.unobserve(card);
+    if (!window.portfolioMotion?.revealCard(card, delay)) {
+      card.classList.remove("reveal-pending");
+      card.style.setProperty("--reveal-delay", delay + "s");
+      card.classList.add("reveal-in");
+      card.addEventListener("animationend", (event) => {
+        if (event.target === card && event.animationName === "bento-enter") {
+          card.classList.remove("reveal-in");
+          card.style.removeProperty("--reveal-delay");
         }
-      }),
+      });
+    }
+  }
+  function revealBatch(batch) {
+    batch.sort((a, b) => order.get(a) - order.get(b))
+      .forEach((card, index) => revealOne(card, Math.min(index, 4) * 0.065));
+  }
+  const observer = new IntersectionObserver(
+    (entries) => revealBatch(entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)),
     { rootMargin: "0px 0px 35px 0px", threshold: 0.04 },
   );
-  $$("main .card").forEach((card) => {
-    if (card.getBoundingClientRect().top > innerHeight + 35) {
+  const visible = [];
+  const restored = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  cards.forEach((card) => {
+    if (card.hidden) return;
+    const rect = card.getBoundingClientRect();
+    if (card.contains(document.activeElement) || rect.bottom <= 0 || restored && rect.top < innerHeight) {
+      seen.add(card);
+    } else if (rect.top < innerHeight) {
+      visible.push(card);
+    } else {
       card.classList.add("reveal-pending");
-      reveal.observe(card);
+      observer.observe(card);
     }
+    // Keyboard focus must never land on an invisible or delayed card.
+    card.addEventListener("focusin", () => {
+      observer.unobserve(card);
+      seen.add(card);
+      window.portfolioMotion?.finishCardReveal(card);
+      card.classList.remove("reveal-pending", "reveal-in");
+      card.style.removeProperty("--reveal-delay");
+    });
+  });
+  revealBatch(visible);
+  reduced.addEventListener("change", () => {
+    if (!reduced.matches) return;
+    observer.disconnect();
+    cards.forEach((card) => {
+      window.portfolioMotion?.finishCardReveal(card);
+      card.classList.remove("reveal-pending", "reveal-in");
+      card.style.removeProperty("--reveal-delay");
+    });
   });
 }
+initBentoReveal();
+
+// Pointer-only spotlight on cards that actually contain interactive controls.
+function initCardSpotlights() {
+  const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  const cards = $$(".project-card, .lab-card, .coding-tile, .note-card, .github-card, .contact-card")
+    .filter((card) => card.querySelector("a[href], button:not([disabled])"));
+  let frame = 0, active = null, x = 0, y = 0;
+  function clear(card) {
+    card.classList.remove("spotlight-active");
+    if (active !== card) return;
+    active = null;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function update(card, event) {
+    if (!enabled.matches || event.pointerType !== "mouse" || event.buttons) return;
+    if (active && active !== card) clear(active);
+    active = card;
+    x = event.clientX;
+    y = event.clientY;
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!active) return;
+      const rect = active.getBoundingClientRect();
+      active.style.setProperty("--spot-x", (x - rect.left) + "px");
+      active.style.setProperty("--spot-y", (y - rect.top) + "px");
+      active.classList.add("spotlight-active");
+    });
+  }
+  cards.forEach((card) => {
+    card.classList.add("spotlight-card");
+    card.addEventListener("pointerenter", (event) => update(card, event));
+    card.addEventListener("pointermove", (event) => update(card, event));
+    card.addEventListener("pointerleave", () => clear(card));
+    card.addEventListener("pointercancel", () => clear(card));
+  });
+  enabled.addEventListener("change", () => { if (!enabled.matches && active) clear(active); });
+}
+initCardSpotlights();
+
+// Draw the journey connector as milestones cross the reading line of the viewport.
+function initJourneyMotion() {
+  const timeline = $(".timeline");
+  if (!timeline) return;
+  const steps = $$("li", timeline);
+  if (steps.length < 2) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let frame = 0;
+  function update() {
+    frame = 0;
+    if (reduced.matches) {
+      timeline.classList.remove("timeline-motion");
+      steps.forEach((step) => step.classList.remove("milestone-reached"));
+      return;
+    }
+    const rect = timeline.getBoundingClientRect();
+    const first = steps[0].offsetTop + 12;
+    const last = steps[steps.length - 1].offsetTop + 12;
+    const track = Math.max(1, last - first);
+    const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    const readingLine = innerHeight * (atBottom ? 1 : 0.76);
+    const distance = readingLine - rect.top - first;
+    const progress = Math.min(1, Math.max(0, distance / track));
+    timeline.style.setProperty("--journey-start", first + "px");
+    timeline.style.setProperty("--journey-track", track + "px");
+    timeline.style.setProperty("--journey-progress", String(progress));
+    timeline.classList.add("timeline-motion");
+    steps.forEach((step) =>
+      step.classList.toggle("milestone-reached", distance >= step.offsetTop + 12 - first - 1),
+    );
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener("pageshow", schedule);
+  reduced.addEventListener("change", schedule);
+  if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(timeline);
+  update();
+}
+initJourneyMotion();
 
 // Desktop navigation indicator follows pointer/focus and returns to this page.
 function initNavIndicator() {

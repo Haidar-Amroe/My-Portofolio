@@ -4447,3 +4447,218 @@ html.lenis dialog {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Bento entrances: the JS batches are shared by GSAP and the CSS fallback. */
+.reveal-in {
+  animation: bento-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+@keyframes bento-enter {
+  from { opacity: 0; transform: translateY(13px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Subtle, pointer-driven glow only on cards with real actions. */
+.spotlight-card {
+  position: relative;
+  isolation: isolate;
+  --spotlight-color: rgba(45, 108, 223, 0.16);
+}
+[data-theme="dark"] .spotlight-card,
+.spotlight-card.contact-card {
+  --spotlight-color: rgba(220, 201, 161, 0.14);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spotlight-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle 235px at var(--spot-x, 50%) var(--spot-y, 50%), var(--spotlight-color), transparent 75%);
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .spotlight-card.spotlight-active::after {
+    opacity: 1;
+  }
+  .spotlight-card.spotlight-active:hover:not(.motion-tween):not(.reveal-in) {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--blue) 62%, var(--line));
+    box-shadow: 0 14px 34px rgba(10, 27, 51, 0.13);
+  }
+  [data-theme="dark"] .spotlight-card.spotlight-active:hover:not(.motion-tween):not(.reveal-in) {
+    border-color: color-mix(in srgb, var(--sand) 46%, var(--line));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+  }
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .spotlight-card:hover { transform: none; }
+}
+
+/* Terminal autocomplete, briefly blinking idle cursor, and instant output. */
+.terminal-input-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  font: 400 0.84rem/1.6 var(--mono);
+}
+.terminal-input-wrap input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  caret-color: var(--sand);
+  caret-shape: block;
+  position: relative;
+  z-index: 1;
+}
+.terminal-ghost {
+  position: absolute;
+  inset: 0;
+  padding: 6px 4px;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  color: #8198b8;
+}
+.terminal-ghost-prefix { visibility: hidden; }
+.terminal-input-wrap.terminal-idle::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 0.55em;
+  height: 1em;
+  transform: translateY(-50%);
+  background: var(--sand);
+  pointer-events: none;
+  animation: terminal-cursor 1s steps(1, end) 6;
+}
+.terminal-input-wrap.terminal-idle input { text-indent: 0.95em; }
+@keyframes terminal-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.terminal-hint { flex-wrap: wrap; }
+.terminal-completion,
+.term-suggestions button {
+  font: inherit;
+  color: var(--sand);
+  background: #12355b;
+  border: 1px solid #42678e;
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.terminal-completion { display: none; }
+.term-suggestions button {
+  margin: 3px 5px 3px 0;
+}
+.terminal-completion:hover,
+.term-suggestions button:hover {
+  border-color: var(--sand);
+  background: #214675;
+}
+.term-project-link {
+  color: #b3ccff;
+  text-decoration: underline;
+  text-decoration-color: #42678e;
+  text-underline-offset: 3px;
+}
+.term-project-link:hover,
+.term-project-link:focus-visible {
+  color: var(--sand);
+  text-decoration-color: var(--sand);
+}
+.term-log.term-stagger { animation: none; }
+.term-line {
+  display: block;
+  animation: term-appear 180ms ease-out var(--term-delay, 0ms) both;
+}
+@media (max-width: 780px) {
+  .terminal-input-wrap { font-size: 16px; }
+}
+@media (hover: none), (pointer: coarse), (max-width: 780px) {
+  .terminal-completion { display: inline-flex; align-items: center; min-height: 44px; }
+  .term-suggestions button { min-height: 44px; }
+}
+
+/* Theme switch: animate actual palette properties, never layout. */
+html.theme-transition :where(body, .header, .card, .nav-links, .nav-links a,
+  .button, .icon-button, .filter, .project-action, .pill, .skill-group, .profile-detail,
+  .section-head, .footer, .dialog-top, dialog, .palette-item, .link,
+  h1, h2, h3, h4, p, .eyebrow, .terminal-form) {
+  transition: background-color 300ms ease, color 300ms ease,
+    border-color 300ms ease, box-shadow 300ms ease, transform 180ms ease;
+}
+html.theme-transition .header::before { transition: background-color 300ms ease; }
+html.theme-transition .timeline::before,
+html.theme-transition .timeline li::before { transition: background-color 300ms ease, outline-color 300ms ease; }
+
+/* The timeline remains readable with or without JS and scroll animation. */
+.timeline-motion::before,
+.timeline-motion::after {
+  top: var(--journey-start, 12px);
+  bottom: auto;
+  height: var(--journey-track, 100%);
+}
+.timeline-motion::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  width: 2px;
+  background: var(--blue);
+  transform-origin: top center;
+  transform: scaleY(var(--journey-progress, 0));
+  pointer-events: none;
+}
+.timeline-motion li { z-index: 1; }
+.timeline-motion li::before,
+.timeline-motion li:last-child::before {
+  background: var(--card);
+  outline: 0 solid transparent;
+  transition: background-color 180ms ease, outline 180ms ease, border-color 180ms ease;
+}
+.timeline-motion li.milestone-reached::before {
+  background: var(--blue);
+  outline: 4px solid color-mix(in srgb, var(--blue) 16%, transparent);
+}
+.timeline-motion li.milestone-reached time {
+  color: var(--accent-text);
+}
+.timeline-motion li.milestone-reached h3 {
+  color: var(--accent-text);
+}
+.timeline-motion li h3 {
+  transition: color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in,
+  .term-line,
+  .terminal-input-wrap.terminal-idle::after {
+    animation: none !important;
+  }
+  body,
+  html.theme-transition .header::before,
+  html.theme-transition :where(.header, .card, .nav-links,
+    .nav-links a, .button, .icon-button, .filter, .project-action, .pill, .skill-group,
+    .profile-detail, .section-head, .footer, .dialog-top, dialog, .palette-item, .link,
+    h1, h2, h3, h4, p, .eyebrow, .terminal-form),
+  .timeline-motion li::before,
+  .timeline-motion li h3 {
+    transition: none !important;
+  }
+  .timeline-motion::after { display: none; }
+}
+@media (forced-colors: active) {
+  .spotlight-card::after { display: none; }
+  .terminal-ghost { color: GrayText; }
+  .terminal-ghost-prefix { visibility: hidden; }
+  .terminal-input-wrap.terminal-idle::after { background: CanvasText; }
+  .timeline-motion::after { background: Highlight; }
+  .timeline-motion li.milestone-reached::before { background: Highlight; outline-color: Highlight; }
+}

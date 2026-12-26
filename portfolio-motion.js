@@ -80,7 +80,7 @@
     clearMotion(main);
   }
 
-  function revealCard(card) {
+  function revealCard(card, delay = 0) {
     if (!hasGSAP() || !card || card.hidden) return false;
     const gsap = window.gsap;
     card.classList.remove("reveal-pending", "reveal-in");
@@ -90,12 +90,19 @@
       animatedCards.delete(card);
       clearMotion(card);
     };
-    gsap.fromTo(card, { opacity: 0, y: 16 }, {
-      opacity: 1, y: 0, duration: 0.52, ease: "power3.out",
+    gsap.fromTo(card, { opacity: 0, y: 13 }, {
+      opacity: 1, y: 0, duration: 0.46, delay, ease: "power3.out",
       overwrite: "auto", clearProps: "opacity,transform",
       onComplete: done, onInterrupt: done,
     });
     return true;
+  }
+
+  function finishCardReveal(card) {
+    if (!animatedCards.has(card)) return;
+    window.gsap?.killTweensOf(card);
+    animatedCards.delete(card);
+    clearMotion(card);
   }
 
   function animateDialog(dialog) {
@@ -220,7 +227,7 @@
   });
 
   window.portfolioMotion = {
-    leavePage, resetPage, revealCard, animateDialog, scrollTo,
+    leavePage, resetPage, revealCard, finishCardReveal, animateDialog, scrollTo,
     get engines() { return { gsap: hasGSAP(), lenis: Boolean(lenis) }; },
   };
   syncEngine();
