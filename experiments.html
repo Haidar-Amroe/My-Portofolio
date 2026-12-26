@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F3E8">
+<meta name="description" content="Eksperimen developer, coding lab interaktif, dan catatan computer science Muhammad Haidar Amru.">
+<title>Eksperimen | Haidar Amru</title>
+<meta property="og:title" content="Eksperimen | Haidar Amru">
+<meta property="og:description" content="Eksperimen developer, coding lab interaktif, dan catatan computer science Muhammad Haidar Amru.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1B33'/%3E%3Ctext x='8' y='40' fill='%23DCC9A1' font-family='monospace' font-weight='bold' font-size='25'%3EHA.%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var q=new URLSearchParams(location.search).get('theme'),s=localStorage.getItem('haidar-theme-sand'),r=performance.getEntriesByType('navigation')[0]?.type==='reload';document.documentElement.dataset.theme=location.protocol==='file:'&&(q==='dark'||q==='light')&&!(r&&s)?q:(s==='dark'?'dark':'light')}catch(e){var q=new URLSearchParams(location.search).get('theme');if(q==='dark'||q==='light')document.documentElement.dataset.theme=q}})();</script>
+<link rel="stylesheet" href="portfolio.css">
+
+</head>
+<body data-page="experiments">
+<a class="skip" href="#main">Langsung ke konten</a>
+<header class="header">
+  <nav class="shell nav-shell" aria-label="Navigasi utama">
+    <a class="brand" href="index.html" data-route="home"><span class="brand-mark">HA.</span><span class="brand-name">Haidar Amru</span></a>
+    <div class="nav-links" id="nav-links"><a href="index.html" data-route="home">Beranda</a><a href="projects.html" data-route="about">Me &amp; My Projects</a><a href="experiments.html" data-route="playground" class="active" aria-current="page">Eksperimen</a><a href="contact.html" data-route="contact">Kontak</a></div>
+    <div class="nav-actions"><button class="icon-button quick-search" id="palette-open" aria-label="Buka command palette (Ctrl K)" title="Command palette · Ctrl + K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><kbd>Ctrl + K</kbd></button><a class="button outline nav-github" href="https://github.com/Haidar-Amroe" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><button class="icon-button" id="theme-toggle" aria-label="Ganti ke tema gelap" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.3a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/></svg></button><button class="icon-button mobile-menu" id="menu-toggle" aria-label="Buka navigasi" aria-expanded="false" aria-controls="nav-links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+  </nav>
+</header>
+<main id="main" class="shell page-main">
+  <nav class="page-jumps" aria-label="Navigasi Eksperimen"><a href="#playground" data-route="playground">Playground</a><a href="#coding-lab" data-route="coding-lab">Coding Lab</a><a href="#notes" data-route="notes">Catatan</a></nav>
+
+  <section id="playground" class="section">
+    <div class="section-head"><div><span class="eyebrow">Experiments & collaborations</span><h1>Developer playground.</h1></div><p>Ide, proyek kecil, dan kolaborasi sebagai ruang untuk mencoba hal baru.</p></div>
+    <div class="grid lab-grid">
+      <article class="card lab-card"><span class="eyebrow">Competition concept · Team</span><div class="lab-visual"><span class="mini-caption">MARGIN SIMULATION · DEMO</span><div class="mini-value" id="margin-value">40%</div><input type="range" id="margin-slider" min="5000" max="19000" step="500" value="12000" aria-label="Ubah biaya bahan contoh"><div class="calc-labels"><span id="cost-label">Biaya Rp12.000</span><span>Harga Rp20.000</span></div></div><h3>MarginGuard AI</h3><p>Konsep pendukung keputusan untuk membantu UMKM kuliner memahami pengaruh perubahan biaya bahan terhadap margin kontribusi.</p><div class="tags lab-tags"><span class="pill">AI Agent</span><span class="pill">Product Planning</span></div><button class="link" style="border:0;background:none;padding:0" data-project="margin">Lihat konsep ↗</button></article>
+      <article class="card lab-card"><span class="eyebrow">Personal project · Web</span><div class="lab-visual" aria-label="Ilustrasi layout website My Story"><div class="mock-site"><div class="mock-nav"><span>MY STORY.</span><span>About · Journey</span></div><div class="mock-content"><div>ABOUT ME</div><div>MY FAMILY</div><div>MY LIKINGS</div><div>JOURNEY</div><div>HOPES</div></div></div></div><h3>My Story</h3><p>Eksperimen portofolio personal dengan semantic HTML, responsive layout, CSS grid, dan flexbox.</p><div class="tags lab-tags"><span class="pill">HTML</span><span class="pill">CSS</span><span class="pill">Responsive</span></div><button class="link" style="border:0;background:none;padding:0" data-project="mystory">Detail eksplorasi ↗</button></article>
+      <article class="card lab-card"><span class="eyebrow">Side project · Limited contribution</span><div class="lab-visual"><span class="mini-caption">PC COMMAND CENTER · CONCEPT</span><div class="mock-nexus"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="m8 21 8 0m-4-4v4"/></svg>PC status</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>Remote</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Command</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18V9m6 9V4m6 14v-7m6 7V6"/></svg>Dashboard</div></div></div><h3>NEXUS PC Command Center</h3><p>Dasbor untuk memantau dan mengelola PC Windows dengan aplikasi pengendali Android.</p><div class="notice">Sebagian besar pengembangan dilakukan oleh kakak saya.</div><div class="tags lab-tags"><span class="pill">React</span><span class="pill">TypeScript</span><span class="pill">WebSocket</span></div><button class="link" style="border:0;background:none;padding:0" data-project="nexus">Tentang kolaborasi ↗</button></article>
+    </div>
+    <div id="coding-lab" class="coding-head"><div><span class="eyebrow">Hands-on computer science</span><h3>Coding Lab.</h3></div><p>Coba konsep yang saya pelajari dalam bentuk visualisasi interaktif. Semua perhitungan berjalan di browser.</p></div>
+    <div class="coding-grid">
+      <article class="card coding-tile"><div class="lab-icon-strip" aria-hidden="true"><div class="mini-bars"><i style="height:40%"></i><i style="height:75%"></i><i style="height:95%"></i><i style="height:30%"></i><i style="height:58%"></i><i style="height:85%"></i></div></div><h4>Sorting Visualizer</h4><p>Lihat perbandingan dan pertukaran data pada Bubble Sort serta Insertion Sort.</p><button class="link" data-lab="sort">Buka lab ↗</button></article>
+      <article class="card coding-tile"><div class="lab-icon-strip" aria-hidden="true"><div class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><h4>Pathfinding Visualizer</h4><p>Tempatkan dinding, pindahkan titik, dan temukan shortest path melalui BFS.</p><button class="link" data-lab="path">Buka lab ↗</button></article>
+      <article class="card coding-tile"><div class="lab-icon-strip" aria-hidden="true"><span class="mini-node">A</span>→<span class="mini-node">B</span>→<span class="mini-node">C</span>→<span style="font-size:.7rem">NULL</span></div><h4>Data Structure Lab</h4><p>Tambahkan dan hapus node untuk melihat perubahan struktur singly linked list.</p><button class="link" data-lab="list">Buka lab ↗</button></article>
+      <article class="card coding-tile"><div class="lab-icon-strip" aria-hidden="true"><div class="mini-exp"><span>log n</span><b> / </b><span>n</span><b> / </b><span>n²</span><b> / </b><span>2ⁿ</span></div></div><h4>Complexity Explorer</h4><p>Bandingkan pertumbuhan fungsi dari logaritmik sampai eksponensial lewat slider ukuran input.</p><button class="link" data-lab="complexity">Buka lab ↗</button></article>
+      <article class="card coding-tile"><div class="lab-icon-strip" aria-hidden="true"><span class="mini-node">1, 0</span><span>→</span><span class="mini-node">XOR</span><span>→</span><span class="mini-gate">1</span></div><h4>Boolean Logic Lab</h4><p>Uji gerbang AND, OR, XOR, NAND, NOR, XNOR, dan NOT serta tabel kebenarannya.</p><button class="link" data-lab="logic">Buka lab ↗</button></article>
+    </div>
+  </section>
+
+  <section id="notes" class="section">
+    <div class="section-head"><div><span class="eyebrow">~/dev-notes</span><h2>Developer notes.</h2></div><p>Catatan tentang konsep computer science yang saya pelajari, dirangkum untuk mengingat ide dan trade-off utamanya.</p></div>
+    <div class="note-grid">
+      <article class="card note-card"><span class="eyebrow">Algorithms · Dynamic programming</span><h3>Understanding Dynamic Programming Through TSP</h3><p>Bagaimana representasi subset dan bitmask menghindari perhitungan ulang subproblem.</p><button class="link" data-project="note-dp">Baca catatan ↗</button></article>
+      <article class="card note-card"><span class="eyebrow">C · Memory management</span><h3>Pointers and Linked Lists in C</h3><p>Menelusuri hubungan antar-node, pointer next, alokasi memori, dan perubahan head.</p><button class="link" data-project="note-pointers">Baca catatan ↗</button></article>
+      <article class="card note-card"><span class="eyebrow">Java · Concurrency</span><h3>Why Thread Synchronization Matters</h3><p>Memahami race condition, critical section, dan kapan menggunakan synchronized.</p><button class="link" data-project="note-thread">Baca catatan ↗</button></article>
+    </div>
+  </section>
+  <footer class="footer"><span>© 2026 Muhammad Haidar Amru.</span><a href="#main">Back to top ↑</a></footer>
+</main>
+
+<dialog id="case-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><button class="dialog-close" id="close-dialog" aria-label="Tutup detail">×</button><span class="eyebrow" id="dialog-type"></span><h2 id="dialog-title"></h2><p id="dialog-summary"></p></div><div class="dialog-body" id="dialog-body"></div></dialog><div class="toast" id="toast" role="status"></div>
+<dialog id="lab-dialog" class="lab-dialog" aria-labelledby="lab-dialog-title"><div class="dialog-top"><button class="dialog-close" id="close-lab" aria-label="Tutup coding lab">×</button><span class="eyebrow">Coding lab · Browser experiment</span><h2 id="lab-dialog-title"></h2><p id="lab-dialog-desc"></p></div><div id="interactive-body" class="interactive-body"></div></dialog>
+<dialog id="palette-dialog" class="palette-dialog" aria-label="Command palette"><div class="palette-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input id="palette-input" role="combobox" aria-label="Cari aksi atau section" aria-controls="palette-list" aria-autocomplete="list" aria-expanded="true" placeholder="Cari section, lab, atau aksi…" autocomplete="off"><button type="button" class="palette-close" id="palette-close" aria-label="Tutup pencarian" title="Tutup pencarian (Esc)">×</button></div><div id="palette-list" class="palette-list" role="listbox" aria-label="Daftar aksi"></div><div class="palette-footer"><span>↑ ↓ navigasi · Enter pilih</span><span>Ctrl + K</span></div></dialog>
+<script src="portfolio.js" defer></script>
+</body>
+</html>
