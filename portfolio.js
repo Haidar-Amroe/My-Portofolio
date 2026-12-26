@@ -1,364 +1,2455 @@
-'use strict';
-const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const root=document.documentElement;
-const currentPage=document.body.dataset.page;
-const projectCaseKeys=new Set(['heldkarp','medical','vct','chaoscrt','retail','tasktics','chess','mathgame']);
-const pageFiles={home:'index.html',projects:'projects.html',experiments:'experiments.html',contact:'contact.html'};
-const sectionOwners={home:'home',journey:'home',skills:'home',projects:'projects',about:'projects',learning:'projects',playground:'experiments','coding-lab':'experiments',notes:'experiments',contact:'contact'};
-const sectionAliases={beranda:'home',proyek:'projects',tentang:'about',experiments:'playground',eksperimen:'playground',kontak:'contact'};
-function normalizeSection(id){return sectionAliases[id]||id}
+"use strict";
+const $ = (s, r = document) => r.querySelector(s),
+  $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const currentPage = document.body.dataset.page;
+const projectCaseKeys = new Set([
+  "heldkarp",
+  "medical",
+  "vct",
+  "chaoscrt",
+  "retail",
+  "tasktics",
+  "chess",
+  "mathgame",
+]);
+const pageFiles = {
+  home: "index.html",
+  projects: "projects.html",
+  experiments: "experiments.html",
+  contact: "contact.html",
+};
+const sectionOwners = {
+  home: "home",
+  journey: "home",
+  skills: "home",
+  projects: "projects",
+  about: "projects",
+  learning: "projects",
+  playground: "experiments",
+  "coding-lab": "experiments",
+  notes: "experiments",
+  contact: "contact",
+};
+const sectionAliases = {
+  beranda: "home",
+  proyek: "projects",
+  tentang: "about",
+  experiments: "playground",
+  eksperimen: "playground",
+  kontak: "contact",
+};
+function normalizeSection(id) {
+  return sectionAliases[id] || id;
+}
 // Native page navigation, with a short exit animation for normal clicks.
 // No interception of new-tab shortcuts, external links, or in-page anchors.
-let pageNavigating=false;
-function navigatePage(target){
-  const url=String(target);
-  if(pageNavigating)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.assign(url);return}
-  pageNavigating=true;root.classList.add('page-leaving');
-  window.setTimeout(()=>location.assign(url),160);
+let pageNavigating = false;
+function navigatePage(target) {
+  const url = String(target);
+  if (pageNavigating) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    location.assign(url);
+    return;
+  }
+  pageNavigating = true;
+  root.classList.add("page-leaving");
+  window.setTimeout(() => location.assign(url), 160);
 }
-window.addEventListener('pageshow',()=>{pageNavigating=false;root.classList.remove('page-leaving')});
-document.addEventListener('click',e=>{
-  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-  const link=e.target.closest('a[data-route]');if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
-  const owner=sectionOwners[link.dataset.route];if(!owner||owner===currentPage)return;
-  e.preventDefault();navigatePage(link.href);
+window.addEventListener("pageshow", () => {
+  pageNavigating = false;
+  root.classList.remove("page-leaving");
 });
-function sectionURL(id,extra={}){
-  id=normalizeSection(id);const page=sectionOwners[id];if(!page)return null;
-  const url=new URL(pageFiles[page],location.href);
-  if(location.protocol==='file:')url.searchParams.set('theme',root.dataset.theme==='dark'?'dark':'light');
-  Object.entries(extra).forEach(([key,value])=>url.searchParams.set(key,value));
-  if(!((page==='home'&&id==='home')||(page==='projects'&&id==='about')||(page==='experiments'&&id==='playground')||(page==='contact'&&id==='contact')))url.hash=id;
+document.addEventListener("click", (e) => {
+  if (
+    e.defaultPrevented ||
+    e.button !== 0 ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.altKey
+  )
+    return;
+  const link = e.target.closest("a[data-route]");
+  if (
+    !link ||
+    link.hasAttribute("download") ||
+    (link.target && link.target !== "_self")
+  )
+    return;
+  const owner = sectionOwners[link.dataset.route];
+  if (!owner || owner === currentPage) return;
+  e.preventDefault();
+  navigatePage(link.href);
+});
+function sectionURL(id, extra = {}) {
+  id = normalizeSection(id);
+  const page = sectionOwners[id];
+  if (!page) return null;
+  const url = new URL(pageFiles[page], location.href);
+  if (location.protocol === "file:")
+    url.searchParams.set(
+      "theme",
+      root.dataset.theme === "dark" ? "dark" : "light",
+    );
+  Object.entries(extra).forEach(([key, value]) =>
+    url.searchParams.set(key, value),
+  );
+  if (
+    !(
+      (page === "home" && id === "home") ||
+      (page === "projects" && id === "about") ||
+      (page === "experiments" && id === "playground") ||
+      (page === "contact" && id === "contact")
+    )
+  )
+    url.hash = id;
   return url;
 }
-function updateNavigationTheme(){
-  if(location.protocol!=='file:')return;
-  $$('a[data-route]').forEach(a=>{
-    const target=a.dataset.route;if(sectionOwners[target]===currentPage&&document.getElementById(target)){a.href='#'+target;return}
-    const url=sectionURL(target);if(url)a.href=url.href;
+function updateNavigationTheme() {
+  if (location.protocol !== "file:") return;
+  $$("a[data-route]").forEach((a) => {
+    const target = a.dataset.route;
+    if (
+      sectionOwners[target] === currentPage &&
+      document.getElementById(target)
+    ) {
+      a.href = "#" + target;
+      return;
+    }
+    const url = sectionURL(target);
+    if (url) a.href = url.href;
   });
 }
 // Theme and navigation
-const themeBtn=$('#theme-toggle');
-function applyTheme(mode){root.dataset.theme=mode;document.querySelector('meta[name=theme-color]').content=mode==='dark'?'#0A1B33':'#F7F3E8';themeBtn.setAttribute('aria-label',mode==='dark'?'Ganti ke tema terang':'Ganti ke tema gelap');themeBtn.innerHTML=mode==='dark'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.3a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/></svg>';try{localStorage.setItem('haidar-theme-sand',mode)}catch(_){}
-  if(location.protocol==='file:'){
-    try{const url=new URL(location.href);url.searchParams.set('theme',mode);window.history.replaceState(window.history.state,'',url.href)}catch(_){}
+const themeBtn = $("#theme-toggle");
+function applyTheme(mode) {
+  root.dataset.theme = mode;
+  document.querySelector("meta[name=theme-color]").content =
+    mode === "dark" ? "#0A1B33" : "#F7F3E8";
+  themeBtn.setAttribute(
+    "aria-label",
+    mode === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap",
+  );
+  themeBtn.innerHTML =
+    mode === "dark"
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.3a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/></svg>';
+  try {
+    localStorage.setItem("haidar-theme-sand", mode);
+  } catch (_) {}
+  if (location.protocol === "file:") {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set("theme", mode);
+      window.history.replaceState(window.history.state, "", url.href);
+    } catch (_) {}
     updateNavigationTheme();
   }
 }
-let storedTheme='';try{storedTheme=localStorage.getItem('haidar-theme-sand')||''}catch(_){}
-const themeParam=new URLSearchParams(location.search).get('theme');
-const isReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
-applyTheme(location.protocol==='file:'&&['dark','light'].includes(themeParam)&&!(isReload&&storedTheme)?themeParam:(storedTheme==='dark'?'dark':'light'));
-themeBtn.addEventListener('click',()=>{
-  applyTheme(root.dataset.theme==='dark'?'light':'dark');
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    themeBtn.querySelector('svg')?.animate([{transform:'rotate(-35deg) scale(.7)',opacity:.25},{transform:'rotate(0) scale(1)',opacity:1}],{duration:260,easing:'ease-out'});
+let storedTheme = "";
+try {
+  storedTheme = localStorage.getItem("haidar-theme-sand") || "";
+} catch (_) {}
+const themeParam = new URLSearchParams(location.search).get("theme");
+const isReload =
+  performance.getEntriesByType("navigation")[0]?.type === "reload";
+applyTheme(
+  location.protocol === "file:" &&
+    ["dark", "light"].includes(themeParam) &&
+    !(isReload && storedTheme)
+    ? themeParam
+    : storedTheme === "dark"
+      ? "dark"
+      : "light",
+);
+themeBtn.addEventListener("click", () => {
+  applyTheme(root.dataset.theme === "dark" ? "light" : "dark");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    themeBtn.querySelector("svg")?.animate(
+      [
+        { transform: "rotate(-35deg) scale(.7)", opacity: 0.25 },
+        { transform: "rotate(0) scale(1)", opacity: 1 },
+      ],
+      { duration: 260, easing: "ease-out" },
+    );
 });
 updateNavigationTheme();
-const menuBtn=$('#menu-toggle'), nav=$('#nav-links');function closeMenu(){nav.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.setAttribute('aria-label','Buka navigasi')}
-menuBtn.addEventListener('click',()=>{const open=nav.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.setAttribute('aria-label',open?'Tutup navigasi':'Buka navigasi')});$$('#nav-links a').forEach(a=>a.addEventListener('click',closeMenu));document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+const menuBtn = $("#menu-toggle"),
+  nav = $("#nav-links");
+function closeMenu() {
+  nav.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.setAttribute("aria-label", "Buka navigasi");
+}
+menuBtn.addEventListener("click", () => {
+  const open = nav.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.setAttribute("aria-label", open ? "Tutup navigasi" : "Buka navigasi");
+});
+$$("#nav-links a").forEach((a) => a.addEventListener("click", closeMenu));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenu();
+});
 // The active navigation item is set by the HTML page, not by scroll position.
 // Support older bookmarks from the original single-page portfolio.
-const initialHash=location.hash.slice(1);
-const legacyOwner=sectionOwners[initialHash];
-if(initialHash&&legacyOwner&&legacyOwner!==currentPage&&currentPage==='home'){
-  const target=sectionURL(initialHash);if(target)location.replace(target.href);
+const initialHash = location.hash.slice(1);
+const legacyOwner = sectionOwners[initialHash];
+if (
+  initialHash &&
+  legacyOwner &&
+  legacyOwner !== currentPage &&
+  currentPage === "home"
+) {
+  const target = sectionURL(initialHash);
+  if (target) location.replace(target.href);
 }
 // Notifications and profile summary (not a formal CV).
-let toastTimer;function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2700)}
-async function copyText(value,button){
-  let copied=false;
-  try{await navigator.clipboard.writeText(value);copied=true}catch(_){
-    const t=document.createElement('textarea');t.value=value;t.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(t);t.select();
-    try{copied=document.execCommand('copy')}catch(_){}finally{t.remove();button?.focus({preventScroll:true})}
+let toastTimer;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+}
+async function copyText(value, button) {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch (_) {
+    const t = document.createElement("textarea");
+    t.value = value;
+    t.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.append(t);
+    t.select();
+    try {
+      copied = document.execCommand("copy");
+    } catch (_) {
+    } finally {
+      t.remove();
+      button?.focus({ preventScroll: true });
+    }
   }
-  if(!copied){toast('Salin manual: '+value);return}
-  toast('Tersalin ke clipboard.');
-  if(button){
-    if(!button.dataset.originalLabel)button.dataset.originalLabel=button.textContent;
-    clearTimeout(button.copyTimer);button.textContent='Tersalin ✓';button.classList.add('copied');
-    button.copyTimer=setTimeout(()=>{button.textContent=button.dataset.originalLabel;button.classList.remove('copied')},1800);
+  if (!copied) {
+    toast("Salin manual: " + value);
+    return;
+  }
+  toast("Tersalin ke clipboard.");
+  if (button) {
+    if (!button.dataset.originalLabel)
+      button.dataset.originalLabel = button.textContent;
+    clearTimeout(button.copyTimer);
+    button.textContent = "Tersalin ✓";
+    button.classList.add("copied");
+    button.copyTimer = setTimeout(() => {
+      button.textContent = button.dataset.originalLabel;
+      button.classList.remove("copied");
+    }, 1800);
   }
 }
-function copyUsername(){return copyText('Haidar-Amroe',$('#copy-username'))}
-$$('[data-copy]').forEach(button=>button.addEventListener('click',()=>copyText(button.dataset.copy,button)));
-function downloadProfile(){downloadCv()}$$('[data-download-profile]').forEach(b=>b.addEventListener('click',downloadProfile));
+function copyUsername() {
+  return copyText("Haidar-Amroe", $("#copy-username"));
+}
+$$("[data-copy]").forEach((button) =>
+  button.addEventListener("click", () => copyText(button.dataset.copy, button)),
+);
+function downloadProfile() {
+  downloadCv();
+}
+$$("[data-download-profile]").forEach((b) =>
+  b.addEventListener("click", downloadProfile),
+);
 // Interactive terminal
-const output=$('#terminal-output'),input=$('#terminal-input');let history=[],historyIndex=0,historyDraft='';
-function termPrint(str,kind=''){const line=document.createElement('span');line.className='term-log'+(kind?' '+kind:'');line.textContent=str;output.append(line);output.scrollTop=output.scrollHeight}
-function termWelcome(){output.replaceChildren();termPrint('Welcome to my portfolio.','accent terminal-type');termPrint('Muhammad Haidar Amru • Informatics, UNS');termPrint('');termPrint('Ketik help untuk menjelajahi informasi,\natau gunakan shortcut di bawah.');termPrint('');termPrint('Ready for input.','accent')}
-function scrollToSection(id){
-  id=normalizeSection(id);const target=document.getElementById(id);
-  if(target){target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});try{window.history.replaceState(window.history.state,'','#'+id)}catch(_){};return}
-  const url=sectionURL(id);if(url)navigatePage(url.href);
+const output = $("#terminal-output"),
+  input = $("#terminal-input");
+let history = [],
+  historyIndex = 0,
+  historyDraft = "";
+function termPrint(str, kind = "") {
+  const line = document.createElement("span");
+  line.className = "term-log" + (kind ? " " + kind : "");
+  line.textContent = str;
+  output.append(line);
+  output.scrollTop = output.scrollHeight;
 }
-const openGitHub=()=>window.open('https://github.com/Haidar-Amroe','_blank','noopener,noreferrer');
-const openInstagram=()=>window.open('https://www.instagram.com/haidar_amroe/','_blank','noopener,noreferrer');
-const commands={
- help:()=>termPrint('Available commands:\n  whoami     identitas singkat\n  projects   proyek pilihan\n  skills     technical toolbox\n  learning   arah belajar\n  journey    perjalanan akademik\n  interests  bidang yang diminati\n  experience pengalaman & kolaborasi\n  playground eksperimen proyek\n  labs       coding labs\n  notes      catatan developer\n  palette    navigasi cepat\n  github     buka GitHub\n  instagram  buka Instagram\n  cv         unduh CV ringkas\n  contact    cara menghubungi\n  go <page>  navigasi halaman / section\n  clear      bersihkan terminal\n  sudo hire me  surprise'),
- whoami:()=>termPrint('Muhammad Haidar Amru\nInformatics student at UNS, FATISDA.\nInterested in software development, algorithms, and problem solving.'),
- projects:()=>termPrint("Featured projects:\n  01 Held-Karp MCOP Route Planning\n  02 FATISDA Medical Center\n  03 VCT Pacific 2026 Database Mockup\n  04 ChaosCRT — Image Cryptography\n  05 Retail Shop Management\n  06 Tasktics\n  07 Digital Chess Timer\n  08 Math Games Adventure\n\nKetik go projects untuk melihat case study."),
- skills:()=>termPrint('Projects: C, Python, HTML, CSS, Git.\nAcademic practice: Java, C++, Kotlin, JavaScript, SQL, Java Swing.\nExploration: React, Next.js, API & database.\n\nKetik go skills untuk toolbox.'),
- learning:()=>termPrint('Learning direction:\n- Modern JavaScript & React/Next.js\n- API and databases\n- Software design fundamentals\n\nKetik go learning untuk melihat section.'),
- journey:()=>termPrint('Programming fundamentals → Informatika UNS → academic projects → future exploration.\n\nKetik go journey untuk timeline.'),
- interests:()=>termPrint('Software engineering fundamentals\nAlgorithm design & complexity\nInteractive web experiences'),
- experience:()=>termPrint('Team project: Held–Karp (implementation, tests, scalability & article).\nCampus collaboration: communication of SCOPE webinar information.\n\nKetik go about untuk membaca lebih lanjut.'),
- playground:()=>termPrint('MarginGuard AI (concept)\nMy Story (web exploration)\nNEXUS (limited contribution)\n\nKetik go playground untuk melihat detail.'),
- github:()=>{termPrint('https://github.com/Haidar-Amroe','accent');openGitHub()},
- instagram:()=>{termPrint('Instagram: @haidar_amroe','accent');openInstagram()},
- labs:()=>termPrint('Coding Lab: Sorting, BFS, Linked List, Complexity, Boolean Logic.\nKetik go coding-lab untuk mencoba.'),
- notes:()=>termPrint('Developer Notes: DP/TSP, Pointers & Linked Lists, Java Thread Synchronization.\nKetik go notes untuk membaca.'),
- palette:()=>openPalette(),
- cv:()=>{termPrint('Mengunduh CV ringkas yang dapat ditinjau dan dicetak.','accent');downloadProfile()},
- contact:()=>termPrint('Email: haidaramru@student.uns.ac.id\nGitHub: Haidar-Amroe\nInstagram: @haidar_amroe\nKetik github atau instagram untuk membuka profil, atau go contact.'),
- clear:()=>output.replaceChildren(),
- 'sudo hire me':()=>termPrint('Permission granted. :)\nStill learning, ready to collaborate.\nThank you for exploring!','accent')
-};const allCommands=[...Object.keys(commands),'go home','go projects','go about','go learning','go journey','go skills','go playground','go coding-lab','go notes','go contact','go experiments'];
-function executeCommand(raw){const cmd=raw.trim().toLowerCase().replace(/\s+/g,' ');if(!cmd)return;history.push(raw.trim());historyIndex=history.length;historyDraft='';termPrint('❯ '+raw.trim(),'cmd');if(Object.hasOwn(commands,cmd)){commands[cmd]();return}if(cmd.startsWith('go ')){const page=normalizeSection(cmd.slice(3));if(Object.hasOwn(sectionOwners,page)){termPrint('Navigating to /'+page+'...','accent');scrollToSection(page);return}}termPrint('Command not found: '+cmd+'\nKetik help untuk bantuan.','error')}
-if(output&&input){
-$('#terminal-form').addEventListener('submit',e=>{e.preventDefault();const value=input.value;input.value='';executeCommand(value)});$$('[data-cmd]').forEach(b=>b.addEventListener('click',()=>executeCommand(b.dataset.cmd)));$('#clear-terminal').addEventListener('click',()=>{output.replaceChildren();termPrint('Terminal cleared. Ketik help.','accent')});
-input.addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&history.length){e.preventDefault();if(historyIndex===history.length)historyDraft=input.value;historyIndex=Math.max(0,historyIndex-1);input.value=history[historyIndex]}else if(e.key==='ArrowDown'&&history.length){e.preventDefault();historyIndex=Math.min(history.length,historyIndex+1);input.value=historyIndex===history.length?historyDraft:history[historyIndex]}else if(e.key==='Tab'&&!e.shiftKey&&input.value.trim()){const query=input.value.trim().toLowerCase(),matches=allCommands.filter(c=>c.startsWith(query));if(matches.length===1&&matches[0]!==query){e.preventDefault();input.value=matches[0]}}});termWelcome();
+function termWelcome() {
+  output.replaceChildren();
+  termPrint("Welcome to my portfolio.", "accent terminal-type");
+  termPrint("Muhammad Haidar Amru • Informatics, UNS");
+  termPrint("");
+  termPrint(
+    "Ketik help untuk menjelajahi informasi,\natau gunakan shortcut di bawah.",
+  );
+  termPrint("");
+  termPrint("Ready for input.", "accent");
+}
+function scrollToSection(id) {
+  id = normalizeSection(id);
+  const target = document.getElementById(id);
+  if (target) {
+    target.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+    try {
+      window.history.replaceState(window.history.state, "", "#" + id);
+    } catch (_) {}
+    return;
+  }
+  const url = sectionURL(id);
+  if (url) navigatePage(url.href);
+}
+const openGitHub = () =>
+  window.open(
+    "https://github.com/Haidar-Amroe",
+    "_blank",
+    "noopener,noreferrer",
+  );
+const openInstagram = () =>
+  window.open(
+    "https://www.instagram.com/haidar_amroe/",
+    "_blank",
+    "noopener,noreferrer",
+  );
+const commands = {
+  help: () =>
+    termPrint(
+      "Available commands:\n  whoami     identitas singkat\n  projects   proyek pilihan\n  skills     technical toolbox\n  learning   arah belajar\n  journey    perjalanan akademik\n  interests  bidang yang diminati\n  experience pengalaman & kolaborasi\n  playground eksperimen proyek\n  labs       coding labs\n  notes      catatan developer\n  palette    navigasi cepat\n  github     buka GitHub\n  instagram  buka Instagram\n  cv         unduh CV ringkas\n  contact    cara menghubungi\n  go <page>  navigasi halaman / section\n  clear      bersihkan terminal\n  sudo hire me  surprise",
+    ),
+  whoami: () =>
+    termPrint(
+      "Muhammad Haidar Amru\nInformatics student at UNS, FATISDA.\nInterested in software development, algorithms, and problem solving.",
+    ),
+  projects: () =>
+    termPrint(
+      "Featured projects:\n  01 Held-Karp MCOP Route Planning\n  02 FATISDA Medical Center\n  03 VCT Pacific 2026 Database Mockup\n  04 ChaosCRT — Image Cryptography\n  05 Retail Shop Management\n  06 Tasktics\n  07 Digital Chess Timer\n  08 Math Games Adventure\n\nKetik go projects untuk melihat case study.",
+    ),
+  skills: () =>
+    termPrint(
+      "Projects: C, Python, HTML, CSS, Git.\nAcademic practice: Java, C++, Kotlin, JavaScript, SQL, Java Swing.\nExploration: React, Next.js, API & database.\n\nKetik go skills untuk toolbox.",
+    ),
+  learning: () =>
+    termPrint(
+      "Learning direction:\n- Modern JavaScript & React/Next.js\n- API and databases\n- Software design fundamentals\n\nKetik go learning untuk melihat section.",
+    ),
+  journey: () =>
+    termPrint(
+      "Programming fundamentals → Informatika UNS → academic projects → future exploration.\n\nKetik go journey untuk timeline.",
+    ),
+  interests: () =>
+    termPrint(
+      "Software engineering fundamentals\nAlgorithm design & complexity\nInteractive web experiences",
+    ),
+  experience: () =>
+    termPrint(
+      "Team project: Held–Karp (implementation, tests, scalability & article).\nCampus collaboration: communication of SCOPE webinar information.\n\nKetik go about untuk membaca lebih lanjut.",
+    ),
+  playground: () =>
+    termPrint(
+      "MarginGuard AI (concept)\nMy Story (web exploration)\nNEXUS (limited contribution)\n\nKetik go playground untuk melihat detail.",
+    ),
+  github: () => {
+    termPrint("https://github.com/Haidar-Amroe", "accent");
+    openGitHub();
+  },
+  instagram: () => {
+    termPrint("Instagram: @haidar_amroe", "accent");
+    openInstagram();
+  },
+  labs: () =>
+    termPrint(
+      "Coding Lab: Sorting, BFS, Linked List, Complexity, Boolean Logic.\nKetik go coding-lab untuk mencoba.",
+    ),
+  notes: () =>
+    termPrint(
+      "Developer Notes: DP/TSP, Pointers & Linked Lists, Java Thread Synchronization.\nKetik go notes untuk membaca.",
+    ),
+  palette: () => openPalette(),
+  cv: () => {
+    termPrint(
+      "Mengunduh CV ringkas yang dapat ditinjau dan dicetak.",
+      "accent",
+    );
+    downloadProfile();
+  },
+  contact: () =>
+    termPrint(
+      "Email: haidaramru@student.uns.ac.id\nGitHub: Haidar-Amroe\nInstagram: @haidar_amroe\nKetik github atau instagram untuk membuka profil, atau go contact.",
+    ),
+  clear: () => output.replaceChildren(),
+  "sudo hire me": () =>
+    termPrint(
+      "Permission granted. :)\nStill learning, ready to collaborate.\nThank you for exploring!",
+      "accent",
+    ),
+};
+const allCommands = [
+  ...Object.keys(commands),
+  "go home",
+  "go projects",
+  "go about",
+  "go learning",
+  "go journey",
+  "go skills",
+  "go playground",
+  "go coding-lab",
+  "go notes",
+  "go contact",
+  "go experiments",
+];
+function executeCommand(raw) {
+  const cmd = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!cmd) return;
+  history.push(raw.trim());
+  historyIndex = history.length;
+  historyDraft = "";
+  termPrint("❯ " + raw.trim(), "cmd");
+  if (Object.hasOwn(commands, cmd)) {
+    commands[cmd]();
+    return;
+  }
+  if (cmd.startsWith("go ")) {
+    const page = normalizeSection(cmd.slice(3));
+    if (Object.hasOwn(sectionOwners, page)) {
+      termPrint("Navigating to /" + page + "...", "accent");
+      scrollToSection(page);
+      return;
+    }
+  }
+  termPrint(
+    "Command not found: " + cmd + "\nKetik help untuk bantuan.",
+    "error",
+  );
+}
+if (output && input) {
+  $("#terminal-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const value = input.value;
+    input.value = "";
+    executeCommand(value);
+  });
+  $$("[data-cmd]").forEach((b) =>
+    b.addEventListener("click", () => executeCommand(b.dataset.cmd)),
+  );
+  $("#clear-terminal").addEventListener("click", () => {
+    output.replaceChildren();
+    termPrint("Terminal cleared. Ketik help.", "accent");
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" && history.length) {
+      e.preventDefault();
+      if (historyIndex === history.length) historyDraft = input.value;
+      historyIndex = Math.max(0, historyIndex - 1);
+      input.value = history[historyIndex];
+    } else if (e.key === "ArrowDown" && history.length) {
+      e.preventDefault();
+      historyIndex = Math.min(history.length, historyIndex + 1);
+      input.value =
+        historyIndex === history.length ? historyDraft : history[historyIndex];
+    } else if (e.key === "Tab" && !e.shiftKey && input.value.trim()) {
+      const query = input.value.trim().toLowerCase(),
+        matches = allCommands.filter((c) => c.startsWith(query));
+      if (matches.length === 1 && matches[0] !== query) {
+        e.preventDefault();
+        input.value = matches[0];
+      }
+    }
+  });
+  termWelcome();
 }
 // Project filtering and demos
-function initProjectFilters(){
-  const grid=$('#project-grid');if(!grid)return;
-  const buttons=$$('.filter'),cards=$$('.project-card',grid);
-  const status=$('#project-filter-status'),empty=$('#empty-projects');
-  let requested=buttons.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.filter||'all';
-  let exitTimer=0,enterTimer=0;
-  function render(filter){
-    let count=0;
-    cards.forEach(card=>{
-      const show=filter==='all'||card.dataset.category.split(/\s+/).includes(filter);
-      card.hidden=!show;if(show)count++;
+function initProjectFilters() {
+  const grid = $("#project-grid");
+  if (!grid) return;
+  const buttons = $$(".filter"),
+    cards = $$(".project-card", grid);
+  const status = $("#project-filter-status"),
+    empty = $("#empty-projects");
+  let requested =
+    buttons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset
+      .filter || "all";
+  let exitTimer = 0,
+    enterTimer = 0;
+  function render(filter) {
+    let count = 0;
+    cards.forEach((card) => {
+      const show =
+        filter === "all" || card.dataset.category.split(/\s+/).includes(filter);
+      card.hidden = !show;
+      if (show) count++;
     });
-    empty.hidden=count!==0;
-    grid.classList.toggle('single-result',count===1);
-    grid.classList.toggle('is-filtered',filter!=='all');
-    if(status)status.textContent=count?count+' proyek':'Tidak ada proyek di kategori ini.';
+    empty.hidden = count !== 0;
+    grid.classList.toggle("single-result", count === 1);
+    grid.classList.toggle("is-filtered", filter !== "all");
+    if (status)
+      status.textContent = count
+        ? count + " proyek"
+        : "Tidak ada proyek di kategori ini.";
   }
-  function select(button){
-    const next=button.dataset.filter;if(next===requested)return;
-    requested=next;
-    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-    clearTimeout(exitTimer);clearTimeout(enterTimer);
-    grid.classList.remove('filter-enter');
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-      grid.classList.remove('filter-exit');render(next);grid.setAttribute('aria-busy','false');return;
+  function select(button) {
+    const next = button.dataset.filter;
+    if (next === requested) return;
+    requested = next;
+    buttons.forEach((b) =>
+      b.setAttribute("aria-pressed", String(b === button)),
+    );
+    clearTimeout(exitTimer);
+    clearTimeout(enterTimer);
+    grid.classList.remove("filter-enter");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      grid.classList.remove("filter-exit");
+      render(next);
+      grid.setAttribute("aria-busy", "false");
+      return;
     }
-    grid.setAttribute('aria-busy','true');grid.classList.add('filter-exit');
-    exitTimer=setTimeout(()=>{
+    grid.setAttribute("aria-busy", "true");
+    grid.classList.add("filter-exit");
+    exitTimer = setTimeout(() => {
       render(requested);
-      grid.classList.remove('filter-exit');grid.classList.add('filter-enter');grid.setAttribute('aria-busy','false');
-      enterTimer=setTimeout(()=>grid.classList.remove('filter-enter'),250);
-    },130);
+      grid.classList.remove("filter-exit");
+      grid.classList.add("filter-enter");
+      grid.setAttribute("aria-busy", "false");
+      enterTimer = setTimeout(() => grid.classList.remove("filter-enter"), 250);
+    }, 130);
   }
-  buttons.forEach(button=>button.addEventListener('click',()=>select(button)));
+  buttons.forEach((button) =>
+    button.addEventListener("click", () => select(button)),
+  );
 }
 initProjectFilters();
-const rupiah=n=>'Rp'+n.toLocaleString('id-ID');function updateMargin(){const cost=Number($('#margin-slider').value);$('#cost-label').textContent='Biaya '+rupiah(cost);$('#margin-value').textContent=((20000-cost)/20000*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'}if($('#margin-slider')){$('#margin-slider').addEventListener('input',updateMargin);updateMargin();}
+const rupiah = (n) => "Rp" + n.toLocaleString("id-ID");
+function updateMargin() {
+  const cost = Number($("#margin-slider").value);
+  $("#cost-label").textContent = "Biaya " + rupiah(cost);
+  $("#margin-value").textContent =
+    (((20000 - cost) / 20000) * 100).toLocaleString("id-ID", {
+      maximumFractionDigits: 1,
+    }) + "%";
+}
+if ($("#margin-slider")) {
+  $("#margin-slider").addEventListener("input", updateMargin);
+  updateMargin();
+}
 // Case study details, kept honest about results and ownership.
-const caseStudies={
- heldkarp:{type:'Academic · Team project',title:'Held–Karp Route Planning',summary:'Implementasi dynamic programming untuk Travelling Salesman Problem (TSP).',tags:['Python','Dynamic Programming','TSP','Algorithm Testing'],blocks:[['Problem','TSP mencari tur yang mengunjungi seluruh titik dan kembali ke titik awal dengan biaya minimum. Proyek ini mengeksplorasi algoritma Held–Karp sebagai pendekatan exact berbasis dynamic programming.'],['My contributions',['Membuat skrip implementasi algoritma Held–Karp.','Menguji skalabilitas algoritma terhadap perubahan ukuran masukan.','Melakukan pengujian hasil implementasi.','Menyusun keseluruhan Bab III artikel proyek.']],['Approach','Mendefinisikan subproblem berdasarkan himpunan kota yang sudah dikunjungi dan kota terakhir, lalu menggunakan hasil subproblem sebelumnya untuk menentukan biaya minimum.'],['What I learned','Dynamic programming, analisis kompleksitas, pengujian algoritma, serta evaluasi keterbatasan performa metode exact.'],['Evidence','Kode dan dokumentasi tim tersedia di repositori. Demo rute pada kartu adalah ilustrasi, bukan hasil eksekusi atau data benchmark.']],links:[['Buka repositori','https://github.com/RosyidAl/Projek-Akhir-Desain-dan-Analisis-Algoritma']]},
- medical:{type:'Academic · Programming project',title:'FATISDA Medical Center',summary:'Aplikasi konsol berbasis C untuk pengelolaan data pasien.',tags:['C','Pointer','Linked List','CLI'],blocks:[['Problem','Membuat program konsol yang dapat menyimpan dan mengelola data pasien melalui menu yang sederhana.'],['My contributions',['Menyusun struktur menu untuk menambah, menampilkan, dan mencari data pasien.','Mengimplementasikan pengelolaan data menggunakan pointer dan linked list.','Mengembangkan fitur pemeriksaan kondisi berdasarkan data yang dimasukkan.']],['What I learned','Manajemen memori, traversal linked list, penggunaan pointer, dan pemecahan masalah dengan pemrograman prosedural.'],['Evidence','Tampilan interaktif pada kartu hanya mensimulasikan menu dan tidak memuat data pasien nyata.']]},
- margin:{type:'Competition concept · Team',title:'MarginGuard AI',summary:'Konsep yang membantu UMKM kuliner memahami dampak biaya bahan terhadap margin kontribusi.',tags:['AI Agent','Product Planning','Concept'],blocks:[['Problem','Perubahan biaya bahan dapat memengaruhi profitabilitas usaha kuliner. Konsep ini mengeksplorasi cara menyajikan dampaknya dengan informasi yang mudah dipahami.'],['Exploration','Simulasi pada kartu menghitung margin berdasarkan harga jual Rp20.000 dan biaya bahan yang dapat diubah. Angka ini hanya contoh ilustratif, bukan data usaha nyata atau output model AI.'],['Status','Konsep kompetisi tim. Fitur produksi, hasil validasi, dan pembagian kontribusi belum ditampilkan.']]},
- mystory:{type:'Personal project · Web exploration',title:'My Story',summary:'Eksplorasi website portofolio personal menggunakan HTML dan CSS.',tags:['HTML','CSS','CSS Grid','Flexbox','Responsive Design'],blocks:[['Goal','Membuat website yang memperkenalkan diri melalui cerita, minat, dan perjalanan menuju Universitas Sebelas Maret.'],['Exploration',['Semantic HTML, navigasi, section, dan footer.','Grid dan flexbox untuk menyusun konten.','Desain responsif serta interaksi scroll berbasis CSS.']],['What I learned','Pentingnya struktur informasi, konsistensi visual, dan layout yang mudah diakses di berbagai ukuran layar.']]},
- nexus:{type:'Side project · Limited contribution',title:'NEXUS PC Command Center',summary:'Konsep dasbor untuk memantau dan mengelola PC Windows melalui aplikasi pengendali Android.',tags:['React','TypeScript','WebSocket'],blocks:[['Overview','Menampilkan ide monitoring, remote control, command relay, dan ringkasan status perangkat.'],['Contribution & ownership','Sebagian besar pengembangan (sekitar 90% menurut penjelasan saya) dilakukan oleh kakak saya. Proyek ini ditampilkan sebagai proyek sampingan dengan kontribusi terbatas, tidak sebagai karya utama saya.'],['Preview','Visual pada kartu merupakan concept preview, bukan koneksi ke perangkat nyata.']]}
+const caseStudies = {
+  heldkarp: {
+    type: "Academic · Team project",
+    title: "Held–Karp Route Planning",
+    summary:
+      "Implementasi dynamic programming untuk Travelling Salesman Problem (TSP).",
+    tags: ["Python", "Dynamic Programming", "TSP", "Algorithm Testing"],
+    blocks: [
+      [
+        "Problem",
+        "TSP mencari tur yang mengunjungi seluruh titik dan kembali ke titik awal dengan biaya minimum. Proyek ini mengeksplorasi algoritma Held–Karp sebagai pendekatan exact berbasis dynamic programming.",
+      ],
+      [
+        "My contributions",
+        [
+          "Membuat skrip implementasi algoritma Held–Karp.",
+          "Menguji skalabilitas algoritma terhadap perubahan ukuran masukan.",
+          "Melakukan pengujian hasil implementasi.",
+          "Menyusun keseluruhan Bab III artikel proyek.",
+        ],
+      ],
+      [
+        "Approach",
+        "Mendefinisikan subproblem berdasarkan himpunan kota yang sudah dikunjungi dan kota terakhir, lalu menggunakan hasil subproblem sebelumnya untuk menentukan biaya minimum.",
+      ],
+      [
+        "What I learned",
+        "Dynamic programming, analisis kompleksitas, pengujian algoritma, serta evaluasi keterbatasan performa metode exact.",
+      ],
+      [
+        "Evidence",
+        "Kode dan dokumentasi tim tersedia di repositori. Demo rute pada kartu adalah ilustrasi, bukan hasil eksekusi atau data benchmark.",
+      ],
+    ],
+    links: [
+      [
+        "Buka repositori",
+        "https://github.com/RosyidAl/Projek-Akhir-Desain-dan-Analisis-Algoritma",
+      ],
+    ],
+  },
+  medical: {
+    type: "Academic · Programming project",
+    title: "FATISDA Medical Center",
+    summary: "Aplikasi konsol berbasis C untuk pengelolaan data pasien.",
+    tags: ["C", "Pointer", "Linked List", "CLI"],
+    blocks: [
+      [
+        "Problem",
+        "Membuat program konsol yang dapat menyimpan dan mengelola data pasien melalui menu yang sederhana.",
+      ],
+      [
+        "My contributions",
+        [
+          "Menyusun struktur menu untuk menambah, menampilkan, dan mencari data pasien.",
+          "Mengimplementasikan pengelolaan data menggunakan pointer dan linked list.",
+          "Mengembangkan fitur pemeriksaan kondisi berdasarkan data yang dimasukkan.",
+        ],
+      ],
+      [
+        "What I learned",
+        "Manajemen memori, traversal linked list, penggunaan pointer, dan pemecahan masalah dengan pemrograman prosedural.",
+      ],
+      [
+        "Evidence",
+        "Tampilan interaktif pada kartu hanya mensimulasikan menu dan tidak memuat data pasien nyata.",
+      ],
+    ],
+  },
+  margin: {
+    type: "Competition concept · Team",
+    title: "MarginGuard AI",
+    summary:
+      "Konsep yang membantu UMKM kuliner memahami dampak biaya bahan terhadap margin kontribusi.",
+    tags: ["AI Agent", "Product Planning", "Concept"],
+    blocks: [
+      [
+        "Problem",
+        "Perubahan biaya bahan dapat memengaruhi profitabilitas usaha kuliner. Konsep ini mengeksplorasi cara menyajikan dampaknya dengan informasi yang mudah dipahami.",
+      ],
+      [
+        "Exploration",
+        "Simulasi pada kartu menghitung margin berdasarkan harga jual Rp20.000 dan biaya bahan yang dapat diubah. Angka ini hanya contoh ilustratif, bukan data usaha nyata atau output model AI.",
+      ],
+      [
+        "Status",
+        "Konsep kompetisi tim. Fitur produksi, hasil validasi, dan pembagian kontribusi belum ditampilkan.",
+      ],
+    ],
+  },
+  mystory: {
+    type: "Personal project · Web exploration",
+    title: "My Story",
+    summary: "Eksplorasi website portofolio personal menggunakan HTML dan CSS.",
+    tags: ["HTML", "CSS", "CSS Grid", "Flexbox", "Responsive Design"],
+    blocks: [
+      [
+        "Goal",
+        "Membuat website yang memperkenalkan diri melalui cerita, minat, dan perjalanan menuju Universitas Sebelas Maret.",
+      ],
+      [
+        "Exploration",
+        [
+          "Semantic HTML, navigasi, section, dan footer.",
+          "Grid dan flexbox untuk menyusun konten.",
+          "Desain responsif serta interaksi scroll berbasis CSS.",
+        ],
+      ],
+      [
+        "What I learned",
+        "Pentingnya struktur informasi, konsistensi visual, dan layout yang mudah diakses di berbagai ukuran layar.",
+      ],
+    ],
+  },
+  nexus: {
+    type: "Side project · Limited contribution",
+    title: "NEXUS PC Command Center",
+    summary:
+      "Konsep dasbor untuk memantau dan mengelola PC Windows melalui aplikasi pengendali Android.",
+    tags: ["React", "TypeScript", "WebSocket"],
+    blocks: [
+      [
+        "Overview",
+        "Menampilkan ide monitoring, remote control, command relay, dan ringkasan status perangkat.",
+      ],
+      [
+        "Contribution & ownership",
+        "Sebagian besar pengembangan (sekitar 90% menurut penjelasan saya) dilakukan oleh kakak saya. Proyek ini ditampilkan sebagai proyek sampingan dengan kontribusi terbatas, tidak sebagai karya utama saya.",
+      ],
+      [
+        "Preview",
+        "Visual pada kartu merupakan concept preview, bukan koneksi ke perangkat nyata.",
+      ],
+    ],
+  },
 };
-Object.assign(caseStudies,{"vct":{"type":"Academic · Basis Data","title":"VCT Pacific 2026 Database Mockup","summary":"Mockup database turnamen VALORANT VCT Pacific Stage 1 2026: tujuh tabel relasional, validasi roster, hasil pertandingan, statistik pemain, dan playoff.","tags":["MySQL 8","SQL","Stored Procedure","Trigger","View"],"blocks":[["Problem","Memodelkan pengelolaan turnamen VCT Pacific Stage 1 2026, dari data master tim dan pemain sampai hasil pertandingan dan statistik."],["Database design","Skema MySQL 8 memuat tujuh tabel yang dihubungkan dengan relasi, foreign key, constraint, dan indeks."],["Implemented features",["Stored procedure CRUD, finalisasi pertandingan, seeding playoff, dan diskualifikasi.","Trigger memvalidasi roster dan statistik per map serta memperbarui skor seri.","View untuk klasemen grup, peringkat MVP, dan statistik penggunaan agent."]],["Demo & evidence","Repositori menyediakan skrip DDL, dummy data, routine, view, trigger, dan studi kasus simulasi. Ini database akademik, bukan database resmi penyelenggara turnamen."],["Preview","Relasi utama disederhanakan dari 01_ddl.sql. Tiga baris output SELECT di kartu berasal dari 02_dummy_data.sql; tidak ada koneksi database aktif."]],"links":[["Skema SQL","https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/sql/01_ddl.sql"],["Demo studi kasus","https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/sql/08_demo_studi_kasus.sql"],["Dokumentasi","https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/README.md"],["Repositori GitHub","https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup"]]},"chaoscrt":{"type":"Academic · Matematika Diskrit II","title":"ChaosCRT — Image Cryptography","summary":"Aplikasi web enkripsi dan dekripsi citra yang menggabungkan Chaos Logistic Map untuk permutasi dengan Chinese Remainder Theorem untuk difusi.","tags":["Python","Flask","Pillow","CRT","Logistic Map"],"blocks":[["Problem","Mendemonstrasikan penerapan konsep Matematika Diskrit II untuk transformasi citra digital yang dapat dibalik."],["Approach",["Logistic Map menghasilkan urutan permutasi piksel secara deterministik.","CRT dan invers modulo digunakan dalam difusi intensitas RGB.","Engine Python diekspos melalui Flask API untuk enkripsi dan dekripsi; frontend menyediakan input gambar, preview, dan unduh."]],["Implementation notes","Representasi PNG/RGBA digunakan untuk menyimpan bit ciphertext tambahan. Dokumentasi menjelaskan proses invers agar piksel awal dapat direkonstruksi persis."],["Scope","Prototipe kriptografi akademik, bukan algoritma yang telah diaudit atau direkomendasikan untuk melindungi data sensitif. Hasil round-trip diverifikasi pada sampel sintetis 144 × 96 piksel dengan parameter default dan fungsi asli logic_update.py; ini tidak membuktikan hasil semua citra atau keamanan."]],"links":[["Engine Python","https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/Engine/logic_update.py"],["Flask API","https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/Engine/main_update.py"],["Dokumentasi","https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/README.md"],["Demo web (tautan README)","https://aplikasi-kriptografi-citra.vercel.app/"],["Repositori GitHub","https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit"]]},"retail":{"type":"Academic · Struktur Data & Algoritma","title":"Retail Shop Management","summary":"Aplikasi POS konsol dengan antrean pelanggan FIFO, pencarian barang berdasarkan barcode, serta undo transaksi yang memulihkan stok.","tags":["Java","Queue","Stack","HashMap"],"blocks":[["Problem","Menyusun alur layanan kasir dan transaksi ritel yang menjaga antrean, ketersediaan produk, dan riwayat item."],["Data structures",["Queue dengan LinkedList: pelanggan dipanggil FIFO.","Stack: item terakhir dapat dibatalkan (LIFO) dan kuantitas dikembalikan ke persediaan.","HashMap: pencarian barcode dan isi keranjang berdasarkan kunci."]],["Implementation","Java console application menggunakan Java Standard Library, tanpa library tambahan. README mencatat 28 produk bawaan dan kategori tiket pelayanan."],["Evidence","Modul antrean, inventaris, dan transaksi disimpan terpisah sebagai source Java."],["Try it","Demo kecil menggunakan data produk 899006 dari InventoryData.java: stok awal 120, harga Rp3.500. Tambah/layani antrean dan scan/undo adalah adaptasi JavaScript dari konsep Java, bukan runtime Java."]],"links":[["Sistem antrean","https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/RetailShopManagement/src/SistemAntrean.java"],["Transaksi","https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/RetailShopManagement/src/TransactionSystem.java"],["Dokumentasi","https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/README.md"],["Repositori GitHub","https://github.com/Haidar-Amroe/Retail-Shop-Management"]]},"tasktics":{"type":"Academic · Pemrograman Berorientasi Objek","title":"Tasktics","summary":"Game JavaFX semi-idle yang mengubah penyelesaian tugas menjadi sumber daya untuk membangun pertahanan dan menghadapi wave berikutnya.","tags":["Java 25","JavaFX","OOP","Game Design","Testing"],"blocks":[["Gameplay","Pemain mencentang tugas untuk mendapat stok, membangun menara pertahanan, memulai wave, lalu melanjutkan progres yang disimpan."],["Architecture","JavaFX untuk UI, pemisahan Game, WaveManager, TaskManager dan SaveManager, serta launcher dan packaging Windows."],["My contributions",["Menyusun dan merevisi laporan.","Menyiapkan dokumentasi teknis: flowchart, diagram kelas, dan cuplikan kode.","Menjalankan sembilan skenario uji manual serta pemeriksaan otomatis -VerifyGame dan -Verify."]],["Evidence","Pembagian kontribusi, desain game, matriks fitur/pengujian, source code, dan screenshot asli tersedia di repositori."]],"links":[["Pembagian kontribusi","https://github.com/Haidar-Amroe/tasktics/blob/main/kontribusi.txt"],["Game Design Document","https://github.com/Haidar-Amroe/tasktics/blob/main/docs/GDD.md"],["Traceability & testing","https://github.com/Haidar-Amroe/tasktics/blob/main/docs/traceability.md"],["Dokumentasi","https://github.com/Haidar-Amroe/tasktics/blob/main/README.md"],["Repositori GitHub","https://github.com/Haidar-Amroe/tasktics"]]},"chess":{"type":"Academic · Sistem Digital","title":"Digital Chess Timer","summary":"Simulasi virtual jam catur berbasis rangkaian digital Logisim, dikembangkan untuk memenuhi spesifikasi tugas akhir Sistem Digital.","tags":["Logisim","Digital Logic","Counter","Simulation"],"blocks":[["Problem","Memodelkan fungsi chess clock dalam sebuah rangkaian digital yang dapat disimulasikan."],["Implementation","Repositori menyimpan project Logisim dengan circuit utama Chess Digital Clock dan makalah perancangan sistem."],["Attribution","Proyek ini merupakan pengembangan kelompok dari digital-chess-timer oleh Aladeenb. Kredit logika dasar diberikan kepada pengembang asal; kelompok melakukan modifikasi untuk tugas akhir."],["Evidence","File .circ dan makalah lengkap tersedia pada repo. Kartu menampilkan cuplikan asli Gambar 3.7 dari makalah proyek (halaman PDF 23), bukan simulasi Logisim yang dijalankan di browser."]],"links":[["File rangkaian Logisim","https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/Chess%20Digital%20Timer%20Kelompok%207.circ"],["Makalah","https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/Makalah%20Perancangan%20Rangkaian%20Virtual%20Jam%20Catur%20Digital.pdf"],["Dokumentasi","https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/README.md"],["Upstream — Aladeenb","https://github.com/Aladeenb/digital-chess-timer"],["Repositori GitHub","https://github.com/Haidar-Amroe/digital-chess-timer"]]},"mathgame":{"type":"Academic · Konsep Pemrograman","title":"Math Games Adventure","summary":"Game petualangan RPG konsol bertema gua misterius dengan tiga tahap tantangan matematika, sistem nyawa, dan leaderboard persisten.","tags":["C","CLI","File Handling","Bubble Sort"],"blocks":[["Concept","Math Adventure: The Mysterious Cave menggabungkan storytelling dan tantangan matematika di terminal."],["Game mechanics",["Tiga tahap: aritmatika acak, soal yang dibaca dari file, dan teka-teki logika.","Pemain mulai dengan tiga nyawa; jawaban yang salah mengurangi nyawa.","Skor tertinggi disimpan dalam highscore.txt, diurutkan dengan Bubble Sort untuk lima peringkat."]],["Implementation","Program C dengan file handling, validasi input, efek typewriter, dan transisi layar konsol."],["Evidence","Kode C serta berkas soal tahap dua dan tiga tersedia di repo. Kartu menampilkan loading screen asli pada dokumentasi proyek, halaman 1; bukan game yang dijalankan di browser."]],"links":[["Source C","https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/src/game.c"],["Soal Stage 2","https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/src/STAGE%202.txt"],["Dokumentasi","https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/README.md"],["Repositori GitHub","https://github.com/Haidar-Amroe/Math-Games-Adventure"]]}});
-caseStudies.medical.links=[['Source code','https://github.com/Haidar-Amroe/FATISDA-MEDICAL-CENTER']];
-const dialog=$('#case-dialog');let previousFocus=null;function makeEl(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
-function openCase(key){const c=caseStudies[key];if(!c)return;
-  const owner=projectCaseKeys.has(key)?'projects':'experiments';
-  if(owner!==currentPage){const target=sectionURL(owner==='projects'?'projects':key.startsWith('note-')?'notes':'playground',{case:key});if(target)navigatePage(target.href);return}
-  previousFocus=document.activeElement;$('#dialog-type').textContent=c.type;$('#dialog-title').textContent=c.title;$('#dialog-summary').textContent=c.summary;const body=$('#dialog-body');body.replaceChildren();const tags=makeEl('div','','tags');c.tags.forEach(t=>tags.append(makeEl('span',t,'pill')));body.append(tags);c.blocks.forEach(([heading,content])=>{const section=makeEl('section','','dialog-block');section.append(makeEl('h3',heading));if(Array.isArray(content)){const list=makeEl('ul');content.forEach(x=>list.append(makeEl('li',x)));section.append(list)}else{section.append(makeEl('p',content))}body.append(section)});if(key==='heldkarp')addHeldKarpEvidence(body);if(c.links?.length){const links=makeEl('div','','dialog-links');c.links.forEach(([title,url])=>{const a=makeEl('a',title+' ↗','button');a.href=url;a.target='_blank';a.rel='noopener';links.append(a)});body.append(links)}dialog.showModal();dialog.scrollTop=0;$('#close-dialog').focus()}
-$$('[data-project]').forEach(b=>b.addEventListener('click',()=>openCase(b.dataset.project)));$('#close-dialog').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>previousFocus?.focus());
+Object.assign(caseStudies, {
+  vct: {
+    type: "Academic · Basis Data",
+    title: "VCT Pacific 2026 Database Mockup",
+    summary:
+      "Mockup database turnamen VALORANT VCT Pacific Stage 1 2026: tujuh tabel relasional, validasi roster, hasil pertandingan, statistik pemain, dan playoff.",
+    tags: ["MySQL 8", "SQL", "Stored Procedure", "Trigger", "View"],
+    blocks: [
+      [
+        "Problem",
+        "Memodelkan pengelolaan turnamen VCT Pacific Stage 1 2026, dari data master tim dan pemain sampai hasil pertandingan dan statistik.",
+      ],
+      [
+        "Database design",
+        "Skema MySQL 8 memuat tujuh tabel yang dihubungkan dengan relasi, foreign key, constraint, dan indeks.",
+      ],
+      [
+        "Implemented features",
+        [
+          "Stored procedure CRUD, finalisasi pertandingan, seeding playoff, dan diskualifikasi.",
+          "Trigger memvalidasi roster dan statistik per map serta memperbarui skor seri.",
+          "View untuk klasemen grup, peringkat MVP, dan statistik penggunaan agent.",
+        ],
+      ],
+      [
+        "Demo & evidence",
+        "Repositori menyediakan skrip DDL, dummy data, routine, view, trigger, dan studi kasus simulasi. Ini database akademik, bukan database resmi penyelenggara turnamen.",
+      ],
+      [
+        "Preview",
+        "Relasi utama disederhanakan dari 01_ddl.sql. Tiga baris output SELECT di kartu berasal dari 02_dummy_data.sql; tidak ada koneksi database aktif.",
+      ],
+    ],
+    links: [
+      [
+        "Skema SQL",
+        "https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/sql/01_ddl.sql",
+      ],
+      [
+        "Demo studi kasus",
+        "https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/sql/08_demo_studi_kasus.sql",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup/blob/main/README.md",
+      ],
+      [
+        "Repositori GitHub",
+        "https://github.com/Haidar-Amroe/VCT-Pacific-2026-Database-Mockup",
+      ],
+    ],
+  },
+  chaoscrt: {
+    type: "Academic · Matematika Diskrit II",
+    title: "ChaosCRT — Image Cryptography",
+    summary:
+      "Aplikasi web enkripsi dan dekripsi citra yang menggabungkan Chaos Logistic Map untuk permutasi dengan Chinese Remainder Theorem untuk difusi.",
+    tags: ["Python", "Flask", "Pillow", "CRT", "Logistic Map"],
+    blocks: [
+      [
+        "Problem",
+        "Mendemonstrasikan penerapan konsep Matematika Diskrit II untuk transformasi citra digital yang dapat dibalik.",
+      ],
+      [
+        "Approach",
+        [
+          "Logistic Map menghasilkan urutan permutasi piksel secara deterministik.",
+          "CRT dan invers modulo digunakan dalam difusi intensitas RGB.",
+          "Engine Python diekspos melalui Flask API untuk enkripsi dan dekripsi; frontend menyediakan input gambar, preview, dan unduh.",
+        ],
+      ],
+      [
+        "Implementation notes",
+        "Representasi PNG/RGBA digunakan untuk menyimpan bit ciphertext tambahan. Dokumentasi menjelaskan proses invers agar piksel awal dapat direkonstruksi persis.",
+      ],
+      [
+        "Scope",
+        "Prototipe kriptografi akademik, bukan algoritma yang telah diaudit atau direkomendasikan untuk melindungi data sensitif. Hasil round-trip diverifikasi pada sampel sintetis 144 × 96 piksel dengan parameter default dan fungsi asli logic_update.py; ini tidak membuktikan hasil semua citra atau keamanan.",
+      ],
+    ],
+    links: [
+      [
+        "Engine Python",
+        "https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/Engine/logic_update.py",
+      ],
+      [
+        "Flask API",
+        "https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/Engine/main_update.py",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit/blob/main/README.md",
+      ],
+      [
+        "Demo web (tautan README)",
+        "https://aplikasi-kriptografi-citra.vercel.app/",
+      ],
+      [
+        "Repositori GitHub",
+        "https://github.com/Haidar-Amroe/Tugas-project-matematika-diskrit",
+      ],
+    ],
+  },
+  retail: {
+    type: "Academic · Struktur Data & Algoritma",
+    title: "Retail Shop Management",
+    summary:
+      "Aplikasi POS konsol dengan antrean pelanggan FIFO, pencarian barang berdasarkan barcode, serta undo transaksi yang memulihkan stok.",
+    tags: ["Java", "Queue", "Stack", "HashMap"],
+    blocks: [
+      [
+        "Problem",
+        "Menyusun alur layanan kasir dan transaksi ritel yang menjaga antrean, ketersediaan produk, dan riwayat item.",
+      ],
+      [
+        "Data structures",
+        [
+          "Queue dengan LinkedList: pelanggan dipanggil FIFO.",
+          "Stack: item terakhir dapat dibatalkan (LIFO) dan kuantitas dikembalikan ke persediaan.",
+          "HashMap: pencarian barcode dan isi keranjang berdasarkan kunci.",
+        ],
+      ],
+      [
+        "Implementation",
+        "Java console application menggunakan Java Standard Library, tanpa library tambahan. README mencatat 28 produk bawaan dan kategori tiket pelayanan.",
+      ],
+      [
+        "Evidence",
+        "Modul antrean, inventaris, dan transaksi disimpan terpisah sebagai source Java.",
+      ],
+      [
+        "Try it",
+        "Demo kecil menggunakan data produk 899006 dari InventoryData.java: stok awal 120, harga Rp3.500. Tambah/layani antrean dan scan/undo adalah adaptasi JavaScript dari konsep Java, bukan runtime Java.",
+      ],
+    ],
+    links: [
+      [
+        "Sistem antrean",
+        "https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/RetailShopManagement/src/SistemAntrean.java",
+      ],
+      [
+        "Transaksi",
+        "https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/RetailShopManagement/src/TransactionSystem.java",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/Retail-Shop-Management/blob/main/README.md",
+      ],
+      [
+        "Repositori GitHub",
+        "https://github.com/Haidar-Amroe/Retail-Shop-Management",
+      ],
+    ],
+  },
+  tasktics: {
+    type: "Academic · Pemrograman Berorientasi Objek",
+    title: "Tasktics",
+    summary:
+      "Game JavaFX semi-idle yang mengubah penyelesaian tugas menjadi sumber daya untuk membangun pertahanan dan menghadapi wave berikutnya.",
+    tags: ["Java 25", "JavaFX", "OOP", "Game Design", "Testing"],
+    blocks: [
+      [
+        "Gameplay",
+        "Pemain mencentang tugas untuk mendapat stok, membangun menara pertahanan, memulai wave, lalu melanjutkan progres yang disimpan.",
+      ],
+      [
+        "Architecture",
+        "JavaFX untuk UI, pemisahan Game, WaveManager, TaskManager dan SaveManager, serta launcher dan packaging Windows.",
+      ],
+      [
+        "My contributions",
+        [
+          "Menyusun dan merevisi laporan.",
+          "Menyiapkan dokumentasi teknis: flowchart, diagram kelas, dan cuplikan kode.",
+          "Menjalankan sembilan skenario uji manual serta pemeriksaan otomatis -VerifyGame dan -Verify.",
+        ],
+      ],
+      [
+        "Evidence",
+        "Pembagian kontribusi, desain game, matriks fitur/pengujian, source code, dan screenshot asli tersedia di repositori.",
+      ],
+    ],
+    links: [
+      [
+        "Pembagian kontribusi",
+        "https://github.com/Haidar-Amroe/tasktics/blob/main/kontribusi.txt",
+      ],
+      [
+        "Game Design Document",
+        "https://github.com/Haidar-Amroe/tasktics/blob/main/docs/GDD.md",
+      ],
+      [
+        "Traceability & testing",
+        "https://github.com/Haidar-Amroe/tasktics/blob/main/docs/traceability.md",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/tasktics/blob/main/README.md",
+      ],
+      ["Repositori GitHub", "https://github.com/Haidar-Amroe/tasktics"],
+    ],
+  },
+  chess: {
+    type: "Academic · Sistem Digital",
+    title: "Digital Chess Timer",
+    summary:
+      "Simulasi virtual jam catur berbasis rangkaian digital Logisim, dikembangkan untuk memenuhi spesifikasi tugas akhir Sistem Digital.",
+    tags: ["Logisim", "Digital Logic", "Counter", "Simulation"],
+    blocks: [
+      [
+        "Problem",
+        "Memodelkan fungsi chess clock dalam sebuah rangkaian digital yang dapat disimulasikan.",
+      ],
+      [
+        "Implementation",
+        "Repositori menyimpan project Logisim dengan circuit utama Chess Digital Clock dan makalah perancangan sistem.",
+      ],
+      [
+        "Attribution",
+        "Proyek ini merupakan pengembangan kelompok dari digital-chess-timer oleh Aladeenb. Kredit logika dasar diberikan kepada pengembang asal; kelompok melakukan modifikasi untuk tugas akhir.",
+      ],
+      [
+        "Evidence",
+        "File .circ dan makalah lengkap tersedia pada repo. Kartu menampilkan cuplikan asli Gambar 3.7 dari makalah proyek (halaman PDF 23), bukan simulasi Logisim yang dijalankan di browser.",
+      ],
+    ],
+    links: [
+      [
+        "File rangkaian Logisim",
+        "https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/Chess%20Digital%20Timer%20Kelompok%207.circ",
+      ],
+      [
+        "Makalah",
+        "https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/Makalah%20Perancangan%20Rangkaian%20Virtual%20Jam%20Catur%20Digital.pdf",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/digital-chess-timer/blob/main/README.md",
+      ],
+      [
+        "Upstream — Aladeenb",
+        "https://github.com/Aladeenb/digital-chess-timer",
+      ],
+      [
+        "Repositori GitHub",
+        "https://github.com/Haidar-Amroe/digital-chess-timer",
+      ],
+    ],
+  },
+  mathgame: {
+    type: "Academic · Konsep Pemrograman",
+    title: "Math Games Adventure",
+    summary:
+      "Game petualangan RPG konsol bertema gua misterius dengan tiga tahap tantangan matematika, sistem nyawa, dan leaderboard persisten.",
+    tags: ["C", "CLI", "File Handling", "Bubble Sort"],
+    blocks: [
+      [
+        "Concept",
+        "Math Adventure: The Mysterious Cave menggabungkan storytelling dan tantangan matematika di terminal.",
+      ],
+      [
+        "Game mechanics",
+        [
+          "Tiga tahap: aritmatika acak, soal yang dibaca dari file, dan teka-teki logika.",
+          "Pemain mulai dengan tiga nyawa; jawaban yang salah mengurangi nyawa.",
+          "Skor tertinggi disimpan dalam highscore.txt, diurutkan dengan Bubble Sort untuk lima peringkat.",
+        ],
+      ],
+      [
+        "Implementation",
+        "Program C dengan file handling, validasi input, efek typewriter, dan transisi layar konsol.",
+      ],
+      [
+        "Evidence",
+        "Kode C serta berkas soal tahap dua dan tiga tersedia di repo. Kartu menampilkan loading screen asli pada dokumentasi proyek, halaman 1; bukan game yang dijalankan di browser.",
+      ],
+    ],
+    links: [
+      [
+        "Source C",
+        "https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/src/game.c",
+      ],
+      [
+        "Soal Stage 2",
+        "https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/src/STAGE%202.txt",
+      ],
+      [
+        "Dokumentasi",
+        "https://github.com/Haidar-Amroe/Math-Games-Adventure/blob/main/README.md",
+      ],
+      [
+        "Repositori GitHub",
+        "https://github.com/Haidar-Amroe/Math-Games-Adventure",
+      ],
+    ],
+  },
+});
+caseStudies.medical.links = [
+  ["Source code", "https://github.com/Haidar-Amroe/FATISDA-MEDICAL-CENTER"],
+];
+const dialog = $("#case-dialog");
+let previousFocus = null;
+function makeEl(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function openCase(key) {
+  const c = caseStudies[key];
+  if (!c) return;
+  const owner = projectCaseKeys.has(key) ? "projects" : "experiments";
+  if (owner !== currentPage) {
+    const target = sectionURL(
+      owner === "projects"
+        ? "projects"
+        : key.startsWith("note-")
+          ? "notes"
+          : "playground",
+      { case: key },
+    );
+    if (target) navigatePage(target.href);
+    return;
+  }
+  previousFocus = document.activeElement;
+  $("#dialog-type").textContent = c.type;
+  $("#dialog-title").textContent = c.title;
+  $("#dialog-summary").textContent = c.summary;
+  const body = $("#dialog-body");
+  body.replaceChildren();
+  const tags = makeEl("div", "", "tags");
+  c.tags.forEach((t) => tags.append(makeEl("span", t, "pill")));
+  body.append(tags);
+  c.blocks.forEach(([heading, content]) => {
+    const section = makeEl("section", "", "dialog-block");
+    section.append(makeEl("h3", heading));
+    if (Array.isArray(content)) {
+      const list = makeEl("ul");
+      content.forEach((x) => list.append(makeEl("li", x)));
+      section.append(list);
+    } else {
+      section.append(makeEl("p", content));
+    }
+    body.append(section);
+  });
+  if (key === "heldkarp") addHeldKarpEvidence(body);
+  if (c.links?.length) {
+    const links = makeEl("div", "", "dialog-links");
+    c.links.forEach(([title, url]) => {
+      const a = makeEl("a", title + " ↗", "button");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      links.append(a);
+    });
+    body.append(links);
+  }
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  $("#close-dialog").focus();
+}
+$$("[data-project]").forEach((b) =>
+  b.addEventListener("click", () => openCase(b.dataset.project)),
+);
+$("#close-dialog").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (e) => {
+  if (e.target === dialog) dialog.close();
+});
+dialog.addEventListener("close", () => previousFocus?.focus());
 
 // Interactive demo: exact Held-Karp for the small, unconstrained Euclidean TSP.
 // The research solver is a distinct MCOP adaptation; benchmark evidence is shown separately.
-function solveTsp(points){
-  const n=points.length;if(n<2)return{distance:0,route:[0,0]};if(n>12)throw new Error('Maximum 12 nodes');
-  const size=1<<(n-1),full=size-1,dp=new Float64Array(size*n),prev=new Int16Array(size*n);dp.fill(Infinity);prev.fill(-1);
-  const dist=points.map(p=>points.map(q=>Math.hypot(p.x-q.x,p.y-q.y)));
-  for(let j=1;j<n;j++)dp[(1<<(j-1))*n+j]=dist[0][j];
-  for(let mask=1;mask<size;mask++)for(let j=1;j<n;j++)if(mask&(1<<(j-1))){const rem=mask^(1<<(j-1));if(!rem)continue;let best=Infinity,parent=-1;for(let k=1;k<n;k++)if(rem&(1<<(k-1))){const candidate=dp[rem*n+k]+dist[k][j];if(candidate<best){best=candidate;parent=k}}dp[mask*n+j]=best;prev[mask*n+j]=parent;}
-  let distance=Infinity,last=-1;for(let j=1;j<n;j++){const cost=dp[full*n+j]+dist[j][0];if(cost<distance){distance=cost;last=j}}
-  const reversed=[];let mask=full;while(last>0){reversed.push(last);const parent=prev[mask*n+last];mask^=1<<(last-1);last=parent}return{distance,route:[0,...reversed.reverse(),0]};
+function solveTsp(points) {
+  const n = points.length;
+  if (n < 2) return { distance: 0, route: [0, 0] };
+  if (n > 12) throw new Error("Maximum 12 nodes");
+  const size = 1 << (n - 1),
+    full = size - 1,
+    dp = new Float64Array(size * n),
+    prev = new Int16Array(size * n);
+  dp.fill(Infinity);
+  prev.fill(-1);
+  const dist = points.map((p) =>
+    points.map((q) => Math.hypot(p.x - q.x, p.y - q.y)),
+  );
+  for (let j = 1; j < n; j++) dp[(1 << (j - 1)) * n + j] = dist[0][j];
+  for (let mask = 1; mask < size; mask++)
+    for (let j = 1; j < n; j++)
+      if (mask & (1 << (j - 1))) {
+        const rem = mask ^ (1 << (j - 1));
+        if (!rem) continue;
+        let best = Infinity,
+          parent = -1;
+        for (let k = 1; k < n; k++)
+          if (rem & (1 << (k - 1))) {
+            const candidate = dp[rem * n + k] + dist[k][j];
+            if (candidate < best) {
+              best = candidate;
+              parent = k;
+            }
+          }
+        dp[mask * n + j] = best;
+        prev[mask * n + j] = parent;
+      }
+  let distance = Infinity,
+    last = -1;
+  for (let j = 1; j < n; j++) {
+    const cost = dp[full * n + j] + dist[j][0];
+    if (cost < distance) {
+      distance = cost;
+      last = j;
+    }
+  }
+  const reversed = [];
+  let mask = full;
+  while (last > 0) {
+    reversed.push(last);
+    const parent = prev[mask * n + last];
+    mask ^= 1 << (last - 1);
+    last = parent;
+  }
+  return { distance, route: [0, ...reversed.reverse(), 0] };
 }
-const svgNS='http://www.w3.org/2000/svg';function svgElement(name,attrs={}){const node=document.createElementNS(svgNS,name);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));return node}
-const tspSvg=$('#tsp-map'),defaultTsp=[{x:42,y:43},{x:132,y:27},{x:247,y:54},{x:222,y:132},{x:68,y:123}];let tspPoints=defaultTsp.map(p=>({...p})),tspResult=null,tspDragging=null,tspDragged=false;
-function tspCoord(e){const pt=tspSvg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const pos=pt.matrixTransform(tspSvg.getScreenCTM().inverse());return{x:Math.max(13,Math.min(287,pos.x)),y:Math.max(13,Math.min(151,pos.y))}}
-function renderTsp(){
-  tspSvg.replaceChildren();for(let x=20;x<300;x+=25)tspSvg.append(svgElement('line',{x1:x,y1:0,x2:x,y2:164,class:'tsp-grid-line'}));for(let y=20;y<164;y+=25)tspSvg.append(svgElement('line',{x1:0,y1:y,x2:300,y2:y,class:'tsp-grid-line'}));
-  if(tspPoints.length<=8)for(let i=0;i<tspPoints.length;i++)for(let j=i+1;j<tspPoints.length;j++)tspSvg.append(svgElement('line',{x1:tspPoints[i].x,y1:tspPoints[i].y,x2:tspPoints[j].x,y2:tspPoints[j].y,class:'tsp-edge'}));
-  if(tspResult)tspSvg.append(svgElement('polyline',{points:tspResult.route.map(i=>`${tspPoints[i].x},${tspPoints[i].y}`).join(' '),class:'tsp-trail'}));
-  tspPoints.forEach((p,i)=>{const g=svgElement('g',{'data-node':i});const c=svgElement('circle',{cx:p.x,cy:p.y,r:11,class:'tsp-node','data-node':i});const t=svgElement('text',{x:p.x,y:p.y+0.5,class:'tsp-label'});t.textContent=String.fromCharCode(65+i);g.append(c,t);tspSvg.append(g)});
-  $('#tsp-count').textContent=tspPoints.length;$('#tsp-add').disabled=tspPoints.length>=12;$('#tsp-remove').disabled=tspPoints.length<=3;$('#tsp-distance').textContent=tspResult?tspResult.distance.toFixed(1):'—';$('#tsp-time').textContent=tspResult?tspResult.ms.toFixed(2)+' ms':'—';$('#tsp-route').textContent=tspResult?tspResult.route.map(i=>String.fromCharCode(65+i)).join(' → '):'Belum dihitung. Klik Solve.';
+const svgNS = "http://www.w3.org/2000/svg";
+function svgElement(name, attrs = {}) {
+  const node = document.createElementNS(svgNS, name);
+  Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+  return node;
 }
-function changeTsp(){tspResult=null;renderTsp()}
-function addTspPoint(point){if(tspPoints.length>=12){toast('Maksimum 12 node.');return}if(tspPoints.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<18)){point={x:Math.max(13,Math.min(287,point.x+22)),y:Math.max(13,Math.min(151,point.y+13))}}tspPoints.push(point);changeTsp()}
-if(tspSvg){
-$('#tsp-add').addEventListener('click',()=>{let p;for(let i=0;i<50;i++){p={x:20+Math.random()*260,y:20+Math.random()*124};if(!tspPoints.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<22))break}addTspPoint(p)});
-$('#tsp-remove').addEventListener('click',()=>{if(tspPoints.length>3){tspPoints.pop();changeTsp()}});$('#tsp-reset').addEventListener('click',()=>{tspPoints=defaultTsp.map(p=>({...p}));changeTsp()});
-$('#run-route').addEventListener('click',()=>{const start=performance.now();const result=solveTsp(tspPoints);tspResult={...result,ms:performance.now()-start};renderTsp()});
-tspSvg.addEventListener('pointerdown',e=>{const node=e.target.closest('[data-node]');if(node){e.preventDefault();tspDragging=Number(node.dataset.node);tspDragged=false;tspSvg.setPointerCapture(e.pointerId)}});tspSvg.addEventListener('pointermove',e=>{if(tspDragging===null)return;tspPoints[tspDragging]=tspCoord(e);tspDragged=true;changeTsp()});tspSvg.addEventListener('pointerup',e=>{if(tspDragging!==null){tspDragging=null;tspDragged=false;if(tspSvg.hasPointerCapture(e.pointerId))tspSvg.releasePointerCapture(e.pointerId);return}if(!tspDragged)addTspPoint(tspCoord(e));tspDragged=false});tspSvg.addEventListener('pointercancel',()=>{tspDragging=null;tspDragged=false});renderTsp();
+const tspSvg = $("#tsp-map"),
+  defaultTsp = [
+    { x: 42, y: 43 },
+    { x: 132, y: 27 },
+    { x: 247, y: 54 },
+    { x: 222, y: 132 },
+    { x: 68, y: 123 },
+  ];
+let tspPoints = defaultTsp.map((p) => ({ ...p })),
+  tspResult = null,
+  tspDragging = null,
+  tspDragged = false;
+function tspCoord(e) {
+  const pt = tspSvg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const pos = pt.matrixTransform(tspSvg.getScreenCTM().inverse());
+  return {
+    x: Math.max(13, Math.min(287, pos.x)),
+    y: Math.max(13, Math.min(151, pos.y)),
+  };
+}
+function renderTsp() {
+  tspSvg.replaceChildren();
+  for (let x = 20; x < 300; x += 25)
+    tspSvg.append(
+      svgElement("line", {
+        x1: x,
+        y1: 0,
+        x2: x,
+        y2: 164,
+        class: "tsp-grid-line",
+      }),
+    );
+  for (let y = 20; y < 164; y += 25)
+    tspSvg.append(
+      svgElement("line", {
+        x1: 0,
+        y1: y,
+        x2: 300,
+        y2: y,
+        class: "tsp-grid-line",
+      }),
+    );
+  if (tspPoints.length <= 8)
+    for (let i = 0; i < tspPoints.length; i++)
+      for (let j = i + 1; j < tspPoints.length; j++)
+        tspSvg.append(
+          svgElement("line", {
+            x1: tspPoints[i].x,
+            y1: tspPoints[i].y,
+            x2: tspPoints[j].x,
+            y2: tspPoints[j].y,
+            class: "tsp-edge",
+          }),
+        );
+  if (tspResult)
+    tspSvg.append(
+      svgElement("polyline", {
+        points: tspResult.route
+          .map((i) => `${tspPoints[i].x},${tspPoints[i].y}`)
+          .join(" "),
+        class: "tsp-trail",
+      }),
+    );
+  tspPoints.forEach((p, i) => {
+    const g = svgElement("g", { "data-node": i });
+    const c = svgElement("circle", {
+      cx: p.x,
+      cy: p.y,
+      r: 11,
+      class: "tsp-node",
+      "data-node": i,
+    });
+    const t = svgElement("text", { x: p.x, y: p.y + 0.5, class: "tsp-label" });
+    t.textContent = String.fromCharCode(65 + i);
+    g.append(c, t);
+    tspSvg.append(g);
+  });
+  $("#tsp-count").textContent = tspPoints.length;
+  $("#tsp-add").disabled = tspPoints.length >= 12;
+  $("#tsp-remove").disabled = tspPoints.length <= 3;
+  $("#tsp-distance").textContent = tspResult
+    ? tspResult.distance.toFixed(1)
+    : "—";
+  $("#tsp-time").textContent = tspResult
+    ? tspResult.ms.toFixed(2) + " ms"
+    : "—";
+  $("#tsp-route").textContent = tspResult
+    ? tspResult.route.map((i) => String.fromCharCode(65 + i)).join(" → ")
+    : "Belum dihitung. Klik Solve.";
+}
+function changeTsp() {
+  tspResult = null;
+  renderTsp();
+}
+function addTspPoint(point) {
+  if (tspPoints.length >= 12) {
+    toast("Maksimum 12 node.");
+    return;
+  }
+  if (tspPoints.some((p) => Math.hypot(p.x - point.x, p.y - point.y) < 18)) {
+    point = {
+      x: Math.max(13, Math.min(287, point.x + 22)),
+      y: Math.max(13, Math.min(151, point.y + 13)),
+    };
+  }
+  tspPoints.push(point);
+  changeTsp();
+}
+if (tspSvg) {
+  $("#tsp-add").addEventListener("click", () => {
+    let p;
+    for (let i = 0; i < 50; i++) {
+      p = { x: 20 + Math.random() * 260, y: 20 + Math.random() * 124 };
+      if (!tspPoints.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 22)) break;
+    }
+    addTspPoint(p);
+  });
+  $("#tsp-remove").addEventListener("click", () => {
+    if (tspPoints.length > 3) {
+      tspPoints.pop();
+      changeTsp();
+    }
+  });
+  $("#tsp-reset").addEventListener("click", () => {
+    tspPoints = defaultTsp.map((p) => ({ ...p }));
+    changeTsp();
+  });
+  $("#run-route").addEventListener("click", () => {
+    const start = performance.now();
+    const result = solveTsp(tspPoints);
+    tspResult = { ...result, ms: performance.now() - start };
+    renderTsp();
+  });
+  tspSvg.addEventListener("pointerdown", (e) => {
+    const node = e.target.closest("[data-node]");
+    if (node) {
+      e.preventDefault();
+      tspDragging = Number(node.dataset.node);
+      tspDragged = false;
+      tspSvg.setPointerCapture(e.pointerId);
+    }
+  });
+  tspSvg.addEventListener("pointermove", (e) => {
+    if (tspDragging === null) return;
+    tspPoints[tspDragging] = tspCoord(e);
+    tspDragged = true;
+    changeTsp();
+  });
+  tspSvg.addEventListener("pointerup", (e) => {
+    if (tspDragging !== null) {
+      tspDragging = null;
+      tspDragged = false;
+      if (tspSvg.hasPointerCapture(e.pointerId))
+        tspSvg.releasePointerCapture(e.pointerId);
+      return;
+    }
+    if (!tspDragged) addTspPoint(tspCoord(e));
+    tspDragged = false;
+  });
+  tspSvg.addEventListener("pointercancel", () => {
+    tspDragging = null;
+    tspDragged = false;
+  });
+  renderTsp();
 }
 
 // A real singly-linked chain powers the demo records and the data-structure lab.
-class LinkedChain{
-  constructor(values=[]){this.head=null;this.tail=null;this.size=0;values.forEach(v=>this.append(v))}
-  append(value){const node={value,next:null};if(this.tail)this.tail.next=node;else this.head=node;this.tail=node;this.size++;return node}
-  removeAt(index){if(index<0||index>=this.size)return false;let previous=null,node=this.head;for(let i=0;i<index;i++){previous=node;node=node.next}if(previous)previous.next=node.next;else this.head=node.next;if(node===this.tail)this.tail=previous;this.size--;return true}
-  values(){const out=[];for(let node=this.head;node;node=node.next)out.push(node.value);return out}
-  find(predicate){for(let node=this.head;node;node=node.next)if(predicate(node.value))return node.value;return null}
+class LinkedChain {
+  constructor(values = []) {
+    this.head = null;
+    this.tail = null;
+    this.size = 0;
+    values.forEach((v) => this.append(v));
+  }
+  append(value) {
+    const node = { value, next: null };
+    if (this.tail) this.tail.next = node;
+    else this.head = node;
+    this.tail = node;
+    this.size++;
+    return node;
+  }
+  removeAt(index) {
+    if (index < 0 || index >= this.size) return false;
+    let previous = null,
+      node = this.head;
+    for (let i = 0; i < index; i++) {
+      previous = node;
+      node = node.next;
+    }
+    if (previous) previous.next = node.next;
+    else this.head = node.next;
+    if (node === this.tail) this.tail = previous;
+    this.size--;
+    return true;
+  }
+  values() {
+    const out = [];
+    for (let node = this.head; node; node = node.next) out.push(node.value);
+    return out;
+  }
+  find(predicate) {
+    for (let node = this.head; node; node = node.next)
+      if (predicate(node.value)) return node.value;
+    return null;
+  }
 }
-const demoRecords=new LinkedChain([{id:'D001',alias:'Demo Alpha'},{id:'D002',alias:'Demo Beta'}]);let nextRecord=3,editingRecord=null;
-function renderMedical(){const list=$('#med-list'),q=$('#med-search').value.trim().toLowerCase();list.replaceChildren();let count=0;demoRecords.values().forEach((record,index)=>{if(q&&!`${record.id} ${record.alias}`.toLowerCase().includes(q))return;count++;const row=makeEl('div','','med-row');row.append(makeEl('strong',record.id),makeEl('span',record.alias));const edit=makeEl('button','Edit');edit.type='button';edit.setAttribute('aria-label',`Edit ${record.id}`);edit.onclick=()=>{editingRecord=record.id;$('#med-alias').value=record.alias;$('#med-submit').textContent='Simpan';$('#med-alias').focus()};const del=makeEl('button','Hapus');del.type='button';del.setAttribute('aria-label',`Hapus ${record.id}`);del.onclick=()=>{demoRecords.removeAt(index);if(editingRecord===record.id)resetMedicalForm();$('#med-status').textContent='Record '+record.id+' dihapus.';renderMedical()};row.append(edit,del);list.append(row)});if(!count)list.append(makeEl('p','Tidak ada record yang cocok.','live-hint'));$('#med-count').textContent=`${count} tampil · ${demoRecords.size} record`;}
-function resetMedicalForm(){editingRecord=null;$('#med-alias').value='';$('#med-submit').textContent='+ Tambah'}
-if($('#med-form')){
-$('#med-form').addEventListener('submit',e=>{e.preventDefault();const alias=$('#med-alias').value.trim();if(!alias)return;if(editingRecord){const rec=demoRecords.find(r=>r.id===editingRecord);if(rec){rec.alias=alias;$('#med-status').textContent='Record '+rec.id+' diperbarui.'}}else{if(demoRecords.size>=20){$('#med-status').textContent='Maksimum 20 record demo.';return}const id='D'+String(nextRecord++).padStart(3,'0');demoRecords.append({id,alias});$('#med-status').textContent='Record '+id+' ditambahkan ke linked list.'}resetMedicalForm();$('#med-search').value='';renderMedical()});$('#med-search').addEventListener('input',renderMedical);$('#med-reset').addEventListener('click',()=>{demoRecords.head=null;demoRecords.tail=null;demoRecords.size=0;demoRecords.append({id:'D001',alias:'Demo Alpha'});demoRecords.append({id:'D002',alias:'Demo Beta'});nextRecord=3;resetMedicalForm();$('#med-search').value='';$('#med-status').textContent='Data contoh dipulihkan.';renderMedical()});renderMedical();
+const demoRecords = new LinkedChain([
+  { id: "D001", alias: "Demo Alpha" },
+  { id: "D002", alias: "Demo Beta" },
+]);
+let nextRecord = 3,
+  editingRecord = null;
+function renderMedical() {
+  const list = $("#med-list"),
+    q = $("#med-search").value.trim().toLowerCase();
+  list.replaceChildren();
+  let count = 0;
+  demoRecords.values().forEach((record, index) => {
+    if (q && !`${record.id} ${record.alias}`.toLowerCase().includes(q)) return;
+    count++;
+    const row = makeEl("div", "", "med-row");
+    row.append(makeEl("strong", record.id), makeEl("span", record.alias));
+    const edit = makeEl("button", "Edit");
+    edit.type = "button";
+    edit.setAttribute("aria-label", `Edit ${record.id}`);
+    edit.onclick = () => {
+      editingRecord = record.id;
+      $("#med-alias").value = record.alias;
+      $("#med-submit").textContent = "Simpan";
+      $("#med-alias").focus();
+    };
+    const del = makeEl("button", "Hapus");
+    del.type = "button";
+    del.setAttribute("aria-label", `Hapus ${record.id}`);
+    del.onclick = () => {
+      demoRecords.removeAt(index);
+      if (editingRecord === record.id) resetMedicalForm();
+      $("#med-status").textContent = "Record " + record.id + " dihapus.";
+      renderMedical();
+    };
+    row.append(edit, del);
+    list.append(row);
+  });
+  if (!count)
+    list.append(makeEl("p", "Tidak ada record yang cocok.", "live-hint"));
+  $("#med-count").textContent = `${count} tampil · ${demoRecords.size} record`;
+}
+function resetMedicalForm() {
+  editingRecord = null;
+  $("#med-alias").value = "";
+  $("#med-submit").textContent = "+ Tambah";
+}
+if ($("#med-form")) {
+  $("#med-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const alias = $("#med-alias").value.trim();
+    if (!alias) return;
+    if (editingRecord) {
+      const rec = demoRecords.find((r) => r.id === editingRecord);
+      if (rec) {
+        rec.alias = alias;
+        $("#med-status").textContent = "Record " + rec.id + " diperbarui.";
+      }
+    } else {
+      if (demoRecords.size >= 20) {
+        $("#med-status").textContent = "Maksimum 20 record demo.";
+        return;
+      }
+      const id = "D" + String(nextRecord++).padStart(3, "0");
+      demoRecords.append({ id, alias });
+      $("#med-status").textContent =
+        "Record " + id + " ditambahkan ke linked list.";
+    }
+    resetMedicalForm();
+    $("#med-search").value = "";
+    renderMedical();
+  });
+  $("#med-search").addEventListener("input", renderMedical);
+  $("#med-reset").addEventListener("click", () => {
+    demoRecords.head = null;
+    demoRecords.tail = null;
+    demoRecords.size = 0;
+    demoRecords.append({ id: "D001", alias: "Demo Alpha" });
+    demoRecords.append({ id: "D002", alias: "Demo Beta" });
+    nextRecord = 3;
+    resetMedicalForm();
+    $("#med-search").value = "";
+    $("#med-status").textContent = "Data contoh dipulihkan.";
+    renderMedical();
+  });
+  renderMedical();
 }
 
 // Research evidence from the team's public repository, not from the browser demo.
-const researchBase='https://github.com/RosyidAl/Projek-Akhir-Desain-dan-Analisis-Algoritma';
-const researchReport=researchBase+'/blob/main/hasil%20pengujian/ringkasan_hasil_480menit_100ribu.md';
-caseStudies.heldkarp={type:'Academic · Team research project',title:'Held–Karp MCOP Route Planning',summary:'Perencanaan rute wisata Solo sebagai Multi-Constrained Orienteering Problem (MCOP), menggunakan subset dynamic programming, bitmask, dan Pareto frontier.',tags:['Python','Dynamic Programming','Bitmask','Pareto Frontier','MCOP'],blocks:[['Problem','Memaksimalkan skor daya tarik dari 17 kandidat POI dengan depot Stasiun Solo Balapan, batas 480 menit, dan anggaran Rp100.000. Bukan TSP murni: solver boleh memilih subset POI dan harus memenuhi dua kendala.'],['My contributions',['Mengimplementasikan solver Held–Karp untuk MCOP.','Melakukan pengujian skalabilitas dan pengujian solusi.','Menyusun Bab III artikel proyek tim.']],['Approach','State terdiri dari himpunan POI yang sudah dikunjungi (bitmask) dan POI terakhir. Setiap state dapat menyimpan beberapa label biaya-waktu yang tidak saling mendominasi. Jika skor sama, solver meminimalkan biaya lalu waktu.'],['Validation','Suite pengujian pada repositori membandingkan solver dengan enumerasi eksak, mencakup 90 instance acak berarah nonmetrik, boundary constraints, dan subset dataset.'],['What I learned','Subset DP, dominance pruning, exact testing, dan space-time trade-off. Untuk TSP klasik, DP Held–Karp menggunakan O(n²2ⁿ) waktu serta O(n2ⁿ) ruang; adaptasi MCOP menambah biaya pengelolaan frontier Pareto.'],['Interactive demo','Visualizer pada kartu menjalankan Held–Karp TSP klasik untuk set titik Euclidean kecil di browser. Hasil dan waktu eksekusinya bukan benchmark penelitian MCOP.']],links:[['Source code',researchBase+'/blob/main/src/algorithm/held-karp/held_karp_mcop.py'],['Testing suite',researchBase+'/blob/main/src/algorithm/held-karp/test_held_karp_mcop.py'],['Benchmark & grafik',researchReport],['Artikel tim',researchBase+'/blob/main/artikel/Artikel%20Kelompok%202%20DAA.pdf'],['Repositori',researchBase]]};
-caseStudies.medical.blocks[3]=['Interactive demo','Demo browser memakai linked list yang menyimpan record alias sintetis secara lokal dalam memori. Pengunjung dapat menambah, mencari, mengedit, dan menghapus record. Ini merupakan adaptasi edukatif, bukan aplikasi kesehatan produksi atau salinan eksekusi program C.'];
-function addHeldKarpEvidence(body){const block=makeEl('section','','evidence-block');block.innerHTML=`<h3>Hasil benchmark tim</h3><p>Konfigurasi: 17 kandidat POI · maksimum 480 menit · Rp100.000. Python 3.13.3, Linux LXC. Median pengukuran pada lingkungan yang sama.</p><div class="benchmark-chart"><div class="benchmark-row"><div class="benchmark-label"><span>Held–Karp (DP + Pareto)</span><strong>300,54 ms</strong></div><div class="benchmark-track"><div class="benchmark-bar" style="width:2.00215%"></div></div></div><div class="benchmark-row"><div class="benchmark-label"><span>Brute Force (DFS pruning)</span><strong>15.010,97 ms</strong></div><div class="benchmark-track"><div class="benchmark-bar" style="width:100%"></div></div></div></div><p>Skala linear, median waktu; Held–Karp sekitar 49,9× lebih cepat pada skenario ini (5 pengukuran vs 3). Keduanya mencapai rute dan skor optimal yang sama.</p><table class="evidence-table"><thead><tr><th>Metrik</th><th>Held–Karp</th><th>Brute Force</th></tr></thead><tbody><tr><td>POI dikunjungi</td><td>7</td><td>7</td></tr><tr><td>Skor daya tarik</td><td>641,42</td><td>641,42</td></tr><tr><td>Biaya</td><td>Rp88.000</td><td>Rp88.000</td></tr><tr><td>Total durasi</td><td>425,97 menit</td><td>425,97 menit</td></tr><tr><td>Memori puncak</td><td>8.739,40 KB</td><td>3,55 KB</td></tr></tbody></table><p>Trade-off: Held–Karp menggunakan lebih banyak memori untuk tabel DP dan frontier Pareto. Hasil ini khusus dataset serta lingkungan uji tim.</p><h3>Potongan kode — Pareto frontier</h3><pre class="evidence-code">end = pos\nwhile end &lt; len(frontier) and frontier[end].time &gt;= candidate.time:\n    end += 1\nfrontier[pos:end] = [candidate]\nreturn True</pre><p class="evidence-source">Cuplikan dari fungsi <code>add_label</code> pada solver tim; kode lengkap tersedia melalui link Source code di bawah. Angka di atas bersumber dari <a class="link" href="${researchReport}" target="_blank" rel="noopener">laporan hasil pengujian ↗</a>.</p>`;body.append(block)}
+const researchBase =
+  "https://github.com/RosyidAl/Projek-Akhir-Desain-dan-Analisis-Algoritma";
+const researchReport =
+  researchBase +
+  "/blob/main/hasil%20pengujian/ringkasan_hasil_480menit_100ribu.md";
+caseStudies.heldkarp = {
+  type: "Academic · Team research project",
+  title: "Held–Karp MCOP Route Planning",
+  summary:
+    "Perencanaan rute wisata Solo sebagai Multi-Constrained Orienteering Problem (MCOP), menggunakan subset dynamic programming, bitmask, dan Pareto frontier.",
+  tags: ["Python", "Dynamic Programming", "Bitmask", "Pareto Frontier", "MCOP"],
+  blocks: [
+    [
+      "Problem",
+      "Memaksimalkan skor daya tarik dari 17 kandidat POI dengan depot Stasiun Solo Balapan, batas 480 menit, dan anggaran Rp100.000. Bukan TSP murni: solver boleh memilih subset POI dan harus memenuhi dua kendala.",
+    ],
+    [
+      "My contributions",
+      [
+        "Mengimplementasikan solver Held–Karp untuk MCOP.",
+        "Melakukan pengujian skalabilitas dan pengujian solusi.",
+        "Menyusun Bab III artikel proyek tim.",
+      ],
+    ],
+    [
+      "Approach",
+      "State terdiri dari himpunan POI yang sudah dikunjungi (bitmask) dan POI terakhir. Setiap state dapat menyimpan beberapa label biaya-waktu yang tidak saling mendominasi. Jika skor sama, solver meminimalkan biaya lalu waktu.",
+    ],
+    [
+      "Validation",
+      "Suite pengujian pada repositori membandingkan solver dengan enumerasi eksak, mencakup 90 instance acak berarah nonmetrik, boundary constraints, dan subset dataset.",
+    ],
+    [
+      "What I learned",
+      "Subset DP, dominance pruning, exact testing, dan space-time trade-off. Untuk TSP klasik, DP Held–Karp menggunakan O(n²2ⁿ) waktu serta O(n2ⁿ) ruang; adaptasi MCOP menambah biaya pengelolaan frontier Pareto.",
+    ],
+    [
+      "Interactive demo",
+      "Visualizer pada kartu menjalankan Held–Karp TSP klasik untuk set titik Euclidean kecil di browser. Hasil dan waktu eksekusinya bukan benchmark penelitian MCOP.",
+    ],
+  ],
+  links: [
+    [
+      "Source code",
+      researchBase + "/blob/main/src/algorithm/held-karp/held_karp_mcop.py",
+    ],
+    [
+      "Testing suite",
+      researchBase +
+        "/blob/main/src/algorithm/held-karp/test_held_karp_mcop.py",
+    ],
+    ["Benchmark & grafik", researchReport],
+    [
+      "Artikel tim",
+      researchBase + "/blob/main/artikel/Artikel%20Kelompok%202%20DAA.pdf",
+    ],
+    ["Repositori", researchBase],
+  ],
+};
+caseStudies.medical.blocks[3] = [
+  "Interactive demo",
+  "Demo browser memakai linked list yang menyimpan record alias sintetis secara lokal dalam memori. Pengunjung dapat menambah, mencari, mengedit, dan menghapus record. Ini merupakan adaptasi edukatif, bukan aplikasi kesehatan produksi atau salinan eksekusi program C.",
+];
+function addHeldKarpEvidence(body) {
+  const block = makeEl("section", "", "evidence-block");
+  block.innerHTML = `<h3>Hasil benchmark tim</h3><p>Konfigurasi: 17 kandidat POI · maksimum 480 menit · Rp100.000. Python 3.13.3, Linux LXC. Median pengukuran pada lingkungan yang sama.</p><div class="benchmark-chart"><div class="benchmark-row"><div class="benchmark-label"><span>Held–Karp (DP + Pareto)</span><strong>300,54 ms</strong></div><div class="benchmark-track"><div class="benchmark-bar" style="width:2.00215%"></div></div></div><div class="benchmark-row"><div class="benchmark-label"><span>Brute Force (DFS pruning)</span><strong>15.010,97 ms</strong></div><div class="benchmark-track"><div class="benchmark-bar" style="width:100%"></div></div></div></div><p>Skala linear, median waktu; Held–Karp sekitar 49,9× lebih cepat pada skenario ini (5 pengukuran vs 3). Keduanya mencapai rute dan skor optimal yang sama.</p><table class="evidence-table"><thead><tr><th>Metrik</th><th>Held–Karp</th><th>Brute Force</th></tr></thead><tbody><tr><td>POI dikunjungi</td><td>7</td><td>7</td></tr><tr><td>Skor daya tarik</td><td>641,42</td><td>641,42</td></tr><tr><td>Biaya</td><td>Rp88.000</td><td>Rp88.000</td></tr><tr><td>Total durasi</td><td>425,97 menit</td><td>425,97 menit</td></tr><tr><td>Memori puncak</td><td>8.739,40 KB</td><td>3,55 KB</td></tr></tbody></table><p>Trade-off: Held–Karp menggunakan lebih banyak memori untuk tabel DP dan frontier Pareto. Hasil ini khusus dataset serta lingkungan uji tim.</p><h3>Potongan kode — Pareto frontier</h3><pre class="evidence-code">end = pos\nwhile end &lt; len(frontier) and frontier[end].time &gt;= candidate.time:\n    end += 1\nfrontier[pos:end] = [candidate]\nreturn True</pre><p class="evidence-source">Cuplikan dari fungsi <code>add_label</code> pada solver tim; kode lengkap tersedia melalui link Source code di bawah. Angka di atas bersumber dari <a class="link" href="${researchReport}" target="_blank" rel="noopener">laporan hasil pengujian ↗</a>.</p>`;
+  body.append(block);
+}
 
 // Developer notes are concise learning summaries, not fabricated personal achievements.
-Object.assign(caseStudies,{
- 'note-dp':{type:'Developer notes · Algorithms',title:'Understanding Dynamic Programming Through TSP',summary:'Bagaimana subset dan bitmask mengubah eksplorasi semua permutasi menjadi reuse subproblem.',tags:['TSP','Bitmask','Dynamic Programming'],blocks:[['State','dp[S][j] berarti biaya minimum dari depot hingga kota j setelah mengunjungi himpunan S. Bitmask menjadi representasi himpunan yang efisien.'],['Transition','Untuk memperluas state, pilih kota sebelumnya i yang ada di S selain j, tambahkan jarak i → j, lalu ambil biaya minimum. Di akhir, tambahkan biaya kembali ke depot.'],['Trade-off','TSP Held–Karp klasik memiliki waktu O(n²2ⁿ) dan ruang O(n2ⁿ), lebih baik daripada enumerasi faktorial tetapi tetap eksponensial. Pada MCOP, biaya-waktu juga harus dipertimbangkan dalam Pareto frontier.'],['Try it','Ubah titik pada visualizer Held–Karp di Featured Projects untuk melihat rute optimal yang benar-benar dihitung.']]},
- 'note-pointers':{type:'Developer notes · C',title:'Pointers and Linked Lists in C',summary:'Memahami alamat memori, next pointer, dan traversal melalui node.',tags:['C','Pointer','Linked List'],blocks:[['Concept','Setiap node menyimpan data dan pointer ke node berikutnya. Head menunjuk node pertama, sedangkan next pada node terakhir bernilai NULL.'],['Insertion & deletion','Menambahkan node di depan cukup menghubungkan next ke head lama. Untuk penghapusan di tengah, ubah next node sebelumnya sebelum membebaskan memori node yang dihapus.'],['Pitfall','Selalu periksa hasil malloc, jaga pointer tetap valid, dan hindari dereference NULL, memory leak, serta use-after-free.'],['Try it','Data Structure Lab memperlihatkan perubahan head, tail, dan urutan traversal tanpa menyentuh memori sistem.']]},
- 'note-thread':{type:'Developer notes · Java',title:'Why Thread Synchronization Matters in Java',summary:'Race condition muncul ketika beberapa thread membaca dan mengubah state bersama tanpa koordinasi.',tags:['Java','Multithreading','Concurrency'],blocks:[['Race condition','counter++ bukan satu operasi atomik: thread membaca, menambah, lalu menulis. Dua thread bisa membaca nilai yang sama dan menimpa hasil satu sama lain.'],['Synchronization','synchronized mengunci monitor untuk membatasi akses ke critical section. Gunakan blok paling kecil yang masih menjaga invariant pada shared state.'],['Alternatives','AtomicInteger cocok untuk operasi counter atomik. Lock eksplisit berguna jika perlu kontrol seperti tryLock atau beberapa conditions.'],['Takeaway','Menghindari race condition bukan berarti harus mengunci semua kode. Pilih primitive yang tepat, jaga scope lock, dan ingat risiko deadlock jika mengunci beberapa objek.']]}
+Object.assign(caseStudies, {
+  "note-dp": {
+    type: "Developer notes · Algorithms",
+    title: "Understanding Dynamic Programming Through TSP",
+    summary:
+      "Bagaimana subset dan bitmask mengubah eksplorasi semua permutasi menjadi reuse subproblem.",
+    tags: ["TSP", "Bitmask", "Dynamic Programming"],
+    blocks: [
+      [
+        "State",
+        "dp[S][j] berarti biaya minimum dari depot hingga kota j setelah mengunjungi himpunan S. Bitmask menjadi representasi himpunan yang efisien.",
+      ],
+      [
+        "Transition",
+        "Untuk memperluas state, pilih kota sebelumnya i yang ada di S selain j, tambahkan jarak i → j, lalu ambil biaya minimum. Di akhir, tambahkan biaya kembali ke depot.",
+      ],
+      [
+        "Trade-off",
+        "TSP Held–Karp klasik memiliki waktu O(n²2ⁿ) dan ruang O(n2ⁿ), lebih baik daripada enumerasi faktorial tetapi tetap eksponensial. Pada MCOP, biaya-waktu juga harus dipertimbangkan dalam Pareto frontier.",
+      ],
+      [
+        "Try it",
+        "Ubah titik pada visualizer Held–Karp di Featured Projects untuk melihat rute optimal yang benar-benar dihitung.",
+      ],
+    ],
+  },
+  "note-pointers": {
+    type: "Developer notes · C",
+    title: "Pointers and Linked Lists in C",
+    summary:
+      "Memahami alamat memori, next pointer, dan traversal melalui node.",
+    tags: ["C", "Pointer", "Linked List"],
+    blocks: [
+      [
+        "Concept",
+        "Setiap node menyimpan data dan pointer ke node berikutnya. Head menunjuk node pertama, sedangkan next pada node terakhir bernilai NULL.",
+      ],
+      [
+        "Insertion & deletion",
+        "Menambahkan node di depan cukup menghubungkan next ke head lama. Untuk penghapusan di tengah, ubah next node sebelumnya sebelum membebaskan memori node yang dihapus.",
+      ],
+      [
+        "Pitfall",
+        "Selalu periksa hasil malloc, jaga pointer tetap valid, dan hindari dereference NULL, memory leak, serta use-after-free.",
+      ],
+      [
+        "Try it",
+        "Data Structure Lab memperlihatkan perubahan head, tail, dan urutan traversal tanpa menyentuh memori sistem.",
+      ],
+    ],
+  },
+  "note-thread": {
+    type: "Developer notes · Java",
+    title: "Why Thread Synchronization Matters in Java",
+    summary:
+      "Race condition muncul ketika beberapa thread membaca dan mengubah state bersama tanpa koordinasi.",
+    tags: ["Java", "Multithreading", "Concurrency"],
+    blocks: [
+      [
+        "Race condition",
+        "counter++ bukan satu operasi atomik: thread membaca, menambah, lalu menulis. Dua thread bisa membaca nilai yang sama dan menimpa hasil satu sama lain.",
+      ],
+      [
+        "Synchronization",
+        "synchronized mengunci monitor untuk membatasi akses ke critical section. Gunakan blok paling kecil yang masih menjaga invariant pada shared state.",
+      ],
+      [
+        "Alternatives",
+        "AtomicInteger cocok untuk operasi counter atomik. Lock eksplisit berguna jika perlu kontrol seperti tryLock atau beberapa conditions.",
+      ],
+      [
+        "Takeaway",
+        "Menghindari race condition bukan berarti harus mengunci semua kode. Pilih primitive yang tepat, jaga scope lock, dan ingat risiko deadlock jika mengunci beberapa objek.",
+      ],
+    ],
+  },
 });
 
 // Five fully working coding labs.
-function sortFrames(values,algorithm){const a=[...values],frames=[{values:[...a],active:[],comparisons:0,moves:0}],record=(active)=>frames.push({values:[...a],active,comparisons,moves});let comparisons=0,moves=0;if(algorithm==='bubble'){for(let end=a.length-1;end>0;end--){let swapped=false;for(let j=0;j<end;j++){comparisons++;record([j,j+1]);if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];moves++;swapped=true;record([j,j+1])}}if(!swapped)break}}else{for(let i=1;i<a.length;i++){let j=i;while(j>0){comparisons++;record([j-1,j]);if(a[j-1]<=a[j])break;[a[j-1],a[j]]=[a[j],a[j-1]];moves++;record([j-1,j]);j--}}}frames.push({values:[...a],active:[],comparisons,moves,done:true});return frames}
-function bfsGrid(rows,cols,start,end,walls){const queue=[start],parents=new Int16Array(rows*cols),visited=new Set([start]);parents.fill(-1);for(let head=0;head<queue.length;head++){const u=queue[head];if(u===end)break;const r=Math.floor(u/cols),c=u%cols;for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const nr=r+dr,nc=c+dc,v=nr*cols+nc;if(nr<0||nr>=rows||nc<0||nc>=cols||walls.has(v)||visited.has(v))continue;visited.add(v);parents[v]=u;queue.push(v)}}const path=[];if(visited.has(end)){let u=end;while(u!==-1){path.push(u);if(u===start)break;u=parents[u]}path.reverse()}return{visited,path}}
-function gateValue(gate,a,b){switch(gate){case'AND':return a&b;case'OR':return a|b;case'XOR':return a^b;case'NAND':return 1-(a&b);case'NOR':return 1-(a|b);case'XNOR':return 1-(a^b);case'NOT':return 1-a;default:return 0}}
-const labDialog=$('#lab-dialog'),labBody=$('#interactive-body');let labCleanup=()=>{},labReturnFocus=null;
-const labDescriptions={sort:['Sorting Visualizer','Bandingkan Bubble Sort dan Insertion Sort pada data acak.'],path:['Pathfinding Visualizer','Buat rintangan dan cari shortest path menggunakan Breadth-First Search.'],list:['Data Structure Lab','Eksplorasi singly linked list, head, tail, dan next pointer.'],complexity:['Complexity Explorer','Bandingkan pertumbuhan fungsi ketika ukuran input berubah.'],logic:['Boolean Logic Lab','Uji gerbang logika dengan input biner dan truth table.']};
-function openLab(key){if(!labDescriptions[key])return;
-  if(currentPage!=='experiments'){const target=sectionURL('coding-lab',{lab:key});if(target)navigatePage(target.href);return}
-  if(labDialog.open){labCleanup();labDialog.close()}labReturnFocus=document.activeElement;$('#lab-dialog-title').textContent=labDescriptions[key][0];$('#lab-dialog-desc').textContent=labDescriptions[key][1];labBody.replaceChildren();labCleanup=()=>{};({sort:setupSort,path:setupPath,list:setupList,complexity:setupComplexity,logic:setupLogic}[key])();labDialog.showModal();labDialog.scrollTop=0;$('#close-lab').focus()}
-$('#close-lab').onclick=()=>labDialog.close();labDialog.addEventListener('click',e=>{if(e.target===labDialog)labDialog.close()});labDialog.addEventListener('close',()=>{labCleanup();labCleanup=()=>{};labReturnFocus?.focus()});$$('[data-lab]').forEach(b=>b.addEventListener('click',()=>openLab(b.dataset.lab)));
-function setupSort(){labBody.innerHTML=`<div class="lab-controls"><div class="lab-control"><label for="sort-algo">Algoritma</label><select id="sort-algo"><option value="bubble">Bubble Sort</option><option value="insertion">Insertion Sort</option></select></div><button class="button outline" id="sort-random">Acak</button><button class="button outline" id="sort-step">Step</button><button class="button" id="sort-play">▶ Play</button></div><div class="lab-output"><div id="sort-chart" class="sort-chart" role="img" aria-label="Visualisasi nilai array"></div></div><div class="lab-stat" id="sort-stat"></div><p class="lab-status" id="sort-status" aria-live="polite"></p>`;let seed=Array.from({length:9},()=>10+Math.floor(Math.random()*90)),frames=[],cursor=0,timer=null;const stop=()=>{clearInterval(timer);timer=null;$('#sort-play').textContent='▶ Play'};labCleanup=()=>{clearInterval(timer)};function render(){const f=frames[cursor],chart=$('#sort-chart');chart.replaceChildren();f.values.forEach((v,i)=>{const bar=makeEl('div','','sort-bar'+(f.active.includes(i)?' active':f.done?' done':''));bar.style.height=v+'%';bar.append(makeEl('span',String(v)));chart.append(bar)});chart.setAttribute('aria-label','Array: '+f.values.join(', '));$('#sort-stat').textContent=`Perbandingan: ${f.comparisons} · Pertukaran: ${f.moves} · Frame ${cursor+1}/${frames.length}`;$('#sort-status').textContent=f.done?'Selesai: data sudah terurut.':'Bandingkan bar yang disorot; pertukaran dilakukan jika tidak berurutan.';$('#sort-step').disabled=f.done;if(f.done)stop()}function reset(){stop();cursor=0;frames=sortFrames(seed,$('#sort-algo').value);render()}function step(){if(cursor<frames.length-1){cursor++;render()}}$('#sort-algo').onchange=reset;$('#sort-random').onclick=()=>{seed=Array.from({length:9},()=>10+Math.floor(Math.random()*90));reset()};$('#sort-step').onclick=()=>{stop();step()};$('#sort-play').onclick=()=>{if(timer){stop();return}if(cursor===frames.length-1){cursor=0;render()}$('#sort-play').textContent='Ⅱ Pause';timer=setInterval(step,120)};reset()}
-function setupPath(){const rows=8,cols=12;let start=12,end=82,walls=new Set([16,28,40,52,64,76,51,50]),result=null;labBody.innerHTML=`<div class="lab-controls"><div class="lab-control"><label for="path-mode">Ubah sel</label><select id="path-mode"><option value="wall">Rintangan</option><option value="start">Titik awal</option><option value="end">Tujuan</option></select></div><button class="button outline" id="path-clear">Hapus dinding</button><button class="button" id="path-run">Cari rute →</button></div><div class="lab-output"><div class="path-board" id="path-board" aria-label="Grid pathfinding"></div></div><div class="path-legend"><span><i style="background:#2D6CDF"></i>Awal / tujuan</span><span><i style="background:#8593a7"></i>Dinding</span><span><i style="background:#355b8a"></i>Dikunjungi</span><span><i style="background:#DCC9A1"></i>Rute terpendek</span></div><p id="path-status" class="lab-status" aria-live="polite">Atur titik dan rintangan, lalu jalankan BFS.</p>`;const board=$('#path-board');board.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;function render(){board.replaceChildren();for(let index=0;index<rows*cols;index++){const role=index===start?'start':index===end?'end':walls.has(index)?'wall':result?.path.includes(index)?'route':result?.visited.has(index)?'visited':'';const cell=makeEl('button',role==='start'?'S':role==='end'?'E':'','path-cell'+(role?' '+role:''));cell.type='button';cell.setAttribute('aria-label',`Baris ${Math.floor(index/cols)+1}, kolom ${index%cols+1}: ${role||'kosong'}`);cell.onclick=()=>{const mode=$('#path-mode').value;if(mode==='start'){if(index===end)return;start=index;walls.delete(index)}else if(mode==='end'){if(index===start)return;end=index;walls.delete(index)}else if(index!==start&&index!==end){walls.has(index)?walls.delete(index):walls.add(index)}result=null;$('#path-status').textContent='Grid diperbarui. Jalankan BFS untuk menghitung kembali.';render();board.children[index]?.focus()};board.append(cell)}}$('#path-clear').onclick=()=>{walls.clear();result=null;$('#path-status').textContent='Semua dinding dihapus.';render()};$('#path-run').onclick=()=>{result=bfsGrid(rows,cols,start,end,walls);render();$('#path-status').textContent=result.path.length?`Rute terpendek: ${result.path.length-1} langkah · ${result.visited.size} sel dikunjungi.`:`Tidak ada rute · ${result.visited.size} sel dikunjungi.`};render()}
-function setupList(){const chain=new LinkedChain(['A','B','C']);labBody.innerHTML=`<form class="lab-controls" id="list-form"><div class="lab-control"><label for="list-input">Nilai node</label><input id="list-input" maxlength="14" placeholder="Contoh: X" required></div><button class="button" type="submit">+ Append</button><button class="button outline" id="list-remove-first" type="button">Hapus head</button><button class="button outline" id="list-reset" type="button">Reset</button></form><div class="lab-output"><div class="linked-display" id="linked-display"></div></div><div class="lab-stat" id="list-stats"></div><p class="lab-status" id="list-status" aria-live="polite">Setiap node menunjuk nilai berikutnya hingga NULL.</p>`;function render(){const display=$('#linked-display');display.replaceChildren();display.append(makeEl('span','HEAD →','next-arrow'));chain.values().forEach((v,i)=>{const node=makeEl('div','','linked-node');node.append(makeEl('span',v));const del=makeEl('button','×');del.type='button';del.setAttribute('aria-label','Hapus node '+(i+1));del.onclick=()=>{chain.removeAt(i);$('#list-status').textContent=`Node ${i+1} dihapus; relasi next diperbarui.`;render()};node.append(del);display.append(node,makeEl('span','→','next-arrow'))});display.append(makeEl('span','NULL','next-arrow'));$('#list-stats').textContent=`Size: ${chain.size}  ·  Head: ${chain.head?.value??'NULL'}  ·  Tail: ${chain.tail?.value??'NULL'}`;$('#list-remove-first').disabled=!chain.size}$('#list-form').onsubmit=e=>{e.preventDefault();const v=$('#list-input').value.trim();if(!v)return;if(chain.size>=12){$('#list-status').textContent='Lab dibatasi 12 node.';return}chain.append(v);$('#list-input').value='';$('#list-status').textContent='Node ditambahkan di tail; next node baru bernilai NULL.';render()};$('#list-remove-first').onclick=()=>{chain.removeAt(0);$('#list-status').textContent='Head bergeser ke node berikutnya.';render()};$('#list-reset').onclick=()=>{while(chain.size)chain.removeAt(0);['A','B','C'].forEach(v=>chain.append(v));$('#list-status').textContent='Linked list kembali ke data awal.';render()};render()}
-function setupComplexity(){labBody.innerHTML=`<div class="lab-control"><label for="complexity-n">Ukuran input n: <strong id="complexity-value">10</strong></label><input type="range" id="complexity-n" min="2" max="24" value="10" step="1"></div><div class="lab-output"><div class="complexity-list" id="complexity-list"></div></div><p class="lab-status">Panjang bar menggunakan skala log(1 + nilai) agar fungsi eksponensial dan fungsi kecil tetap terbaca. Ini pertumbuhan fungsi, bukan satuan waktu benchmark.</p>`;function render(){const n=Number($('#complexity-n').value),values=[['1',1],['log₂ n',Math.log2(n)],['n',n],['n log₂ n',n*Math.log2(n)],['n²',n*n],['2ⁿ',2**n]],max=Math.log1p(values.at(-1)[1]);$('#complexity-value').textContent=n;const list=$('#complexity-list');list.replaceChildren();values.forEach(([label,value])=>{const row=makeEl('div','','complexity-row'),track=makeEl('div','','complexity-track'),fill=makeEl('div','','complexity-fill');fill.style.width=100*Math.log1p(value)/max+'%';track.append(fill);row.append(makeEl('span',label),track,makeEl('span',value.toLocaleString('id-ID',{maximumFractionDigits:2}),'complexity-num'));list.append(row)})}$('#complexity-n').oninput=render;render()}
-function setupLogic(){let a=0,b=0;labBody.innerHTML=`<div class="lab-controls"><div class="lab-control"><label for="logic-gate">Gerbang</label><select id="logic-gate"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option><option>NOT</option></select></div><button class="bit-toggle" id="logic-a" aria-pressed="false">A: 0</button><button class="bit-toggle" id="logic-b" aria-pressed="false">B: 0</button></div><div class="lab-output"><div class="logic-output"><span id="logic-inputs">0, 0</span><span>→</span><span class="logic-chip" id="logic-chip">AND</span><span>→</span><span class="logic-result" id="logic-result">0</span></div></div><table class="truth-table"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table><p class="lab-status" id="logic-status" aria-live="polite"></p>`;function render(){const gate=$('#logic-gate').value,unary=gate==='NOT',value=gateValue(gate,a,b);$('#logic-a').textContent='A: '+a;$('#logic-b').textContent='B: '+b;$('#logic-a').setAttribute('aria-pressed',String(!!a));$('#logic-b').setAttribute('aria-pressed',String(!!b));$('#logic-b').disabled=unary;$('#logic-inputs').textContent=unary?String(a):`${a}, ${b}`;$('#logic-chip').textContent=gate;$('#logic-result').textContent=value;$('#truth-head').innerHTML=unary?'<tr><th>A</th><th>Output</th></tr>':'<tr><th>A</th><th>B</th><th>Output</th></tr>';const tbody=$('#truth-body');tbody.replaceChildren();const combinations=unary?[[0,0],[1,0]]:[[0,0],[0,1],[1,0],[1,1]];combinations.forEach(([x,y])=>{const tr=makeEl('tr','',x===a&&(unary||y===b)?'active':'');tr.append(makeEl('td',String(x)));if(!unary)tr.append(makeEl('td',String(y)));tr.append(makeEl('td',String(gateValue(gate,x,y))));tbody.append(tr)});$('#logic-status').textContent=`${gate} dengan input ${unary?a:a+', '+b} menghasilkan ${value}. Baris yang sesuai disorot.`}$('#logic-gate').onchange=render;$('#logic-a').onclick=()=>{a=1-a;render()};$('#logic-b').onclick=()=>{b=1-b;render()};render()}
+function sortFrames(values, algorithm) {
+  const a = [...values],
+    frames = [{ values: [...a], active: [], comparisons: 0, moves: 0 }],
+    record = (active) =>
+      frames.push({ values: [...a], active, comparisons, moves });
+  let comparisons = 0,
+    moves = 0;
+  if (algorithm === "bubble") {
+    for (let end = a.length - 1; end > 0; end--) {
+      let swapped = false;
+      for (let j = 0; j < end; j++) {
+        comparisons++;
+        record([j, j + 1]);
+        if (a[j] > a[j + 1]) {
+          [a[j], a[j + 1]] = [a[j + 1], a[j]];
+          moves++;
+          swapped = true;
+          record([j, j + 1]);
+        }
+      }
+      if (!swapped) break;
+    }
+  } else {
+    for (let i = 1; i < a.length; i++) {
+      let j = i;
+      while (j > 0) {
+        comparisons++;
+        record([j - 1, j]);
+        if (a[j - 1] <= a[j]) break;
+        [a[j - 1], a[j]] = [a[j], a[j - 1]];
+        moves++;
+        record([j - 1, j]);
+        j--;
+      }
+    }
+  }
+  frames.push({ values: [...a], active: [], comparisons, moves, done: true });
+  return frames;
+}
+function bfsGrid(rows, cols, start, end, walls) {
+  const queue = [start],
+    parents = new Int16Array(rows * cols),
+    visited = new Set([start]);
+  parents.fill(-1);
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    if (u === end) break;
+    const r = Math.floor(u / cols),
+      c = u % cols;
+    for (const [dr, dc] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      const nr = r + dr,
+        nc = c + dc,
+        v = nr * cols + nc;
+      if (
+        nr < 0 ||
+        nr >= rows ||
+        nc < 0 ||
+        nc >= cols ||
+        walls.has(v) ||
+        visited.has(v)
+      )
+        continue;
+      visited.add(v);
+      parents[v] = u;
+      queue.push(v);
+    }
+  }
+  const path = [];
+  if (visited.has(end)) {
+    let u = end;
+    while (u !== -1) {
+      path.push(u);
+      if (u === start) break;
+      u = parents[u];
+    }
+    path.reverse();
+  }
+  return { visited, path };
+}
+function gateValue(gate, a, b) {
+  switch (gate) {
+    case "AND":
+      return a & b;
+    case "OR":
+      return a | b;
+    case "XOR":
+      return a ^ b;
+    case "NAND":
+      return 1 - (a & b);
+    case "NOR":
+      return 1 - (a | b);
+    case "XNOR":
+      return 1 - (a ^ b);
+    case "NOT":
+      return 1 - a;
+    default:
+      return 0;
+  }
+}
+const labDialog = $("#lab-dialog"),
+  labBody = $("#interactive-body");
+let labCleanup = () => {},
+  labReturnFocus = null;
+const labDescriptions = {
+  sort: [
+    "Sorting Visualizer",
+    "Bandingkan Bubble Sort dan Insertion Sort pada data acak.",
+  ],
+  path: [
+    "Pathfinding Visualizer",
+    "Buat rintangan dan cari shortest path menggunakan Breadth-First Search.",
+  ],
+  list: [
+    "Data Structure Lab",
+    "Eksplorasi singly linked list, head, tail, dan next pointer.",
+  ],
+  complexity: [
+    "Complexity Explorer",
+    "Bandingkan pertumbuhan fungsi ketika ukuran input berubah.",
+  ],
+  logic: [
+    "Boolean Logic Lab",
+    "Uji gerbang logika dengan input biner dan truth table.",
+  ],
+};
+function openLab(key) {
+  if (!labDescriptions[key]) return;
+  if (currentPage !== "experiments") {
+    const target = sectionURL("coding-lab", { lab: key });
+    if (target) navigatePage(target.href);
+    return;
+  }
+  if (labDialog.open) {
+    labCleanup();
+    labDialog.close();
+  }
+  labReturnFocus = document.activeElement;
+  $("#lab-dialog-title").textContent = labDescriptions[key][0];
+  $("#lab-dialog-desc").textContent = labDescriptions[key][1];
+  labBody.replaceChildren();
+  labCleanup = () => {};
+  ({
+    sort: setupSort,
+    path: setupPath,
+    list: setupList,
+    complexity: setupComplexity,
+    logic: setupLogic,
+  })[key]();
+  labDialog.showModal();
+  labDialog.scrollTop = 0;
+  $("#close-lab").focus();
+}
+$("#close-lab").onclick = () => labDialog.close();
+labDialog.addEventListener("click", (e) => {
+  if (e.target === labDialog) labDialog.close();
+});
+labDialog.addEventListener("close", () => {
+  labCleanup();
+  labCleanup = () => {};
+  labReturnFocus?.focus();
+});
+$$("[data-lab]").forEach((b) =>
+  b.addEventListener("click", () => openLab(b.dataset.lab)),
+);
+function setupSort() {
+  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="sort-algo">Algoritma</label><select id="sort-algo"><option value="bubble">Bubble Sort</option><option value="insertion">Insertion Sort</option></select></div><button class="button outline" id="sort-random">Acak</button><button class="button outline" id="sort-step">Step</button><button class="button" id="sort-play">▶ Play</button></div><div class="lab-output"><div id="sort-chart" class="sort-chart" role="img" aria-label="Visualisasi nilai array"></div></div><div class="lab-stat" id="sort-stat"></div><p class="lab-status" id="sort-status" aria-live="polite"></p>`;
+  let seed = Array.from(
+      { length: 9 },
+      () => 10 + Math.floor(Math.random() * 90),
+    ),
+    frames = [],
+    cursor = 0,
+    timer = null;
+  const stop = () => {
+    clearInterval(timer);
+    timer = null;
+    $("#sort-play").textContent = "▶ Play";
+  };
+  labCleanup = () => {
+    clearInterval(timer);
+  };
+  function render() {
+    const f = frames[cursor],
+      chart = $("#sort-chart");
+    chart.replaceChildren();
+    f.values.forEach((v, i) => {
+      const bar = makeEl(
+        "div",
+        "",
+        "sort-bar" + (f.active.includes(i) ? " active" : f.done ? " done" : ""),
+      );
+      bar.style.height = v + "%";
+      bar.append(makeEl("span", String(v)));
+      chart.append(bar);
+    });
+    chart.setAttribute("aria-label", "Array: " + f.values.join(", "));
+    $("#sort-stat").textContent =
+      `Perbandingan: ${f.comparisons} · Pertukaran: ${f.moves} · Frame ${cursor + 1}/${frames.length}`;
+    $("#sort-status").textContent = f.done
+      ? "Selesai: data sudah terurut."
+      : "Bandingkan bar yang disorot; pertukaran dilakukan jika tidak berurutan.";
+    $("#sort-step").disabled = f.done;
+    if (f.done) stop();
+  }
+  function reset() {
+    stop();
+    cursor = 0;
+    frames = sortFrames(seed, $("#sort-algo").value);
+    render();
+  }
+  function step() {
+    if (cursor < frames.length - 1) {
+      cursor++;
+      render();
+    }
+  }
+  $("#sort-algo").onchange = reset;
+  $("#sort-random").onclick = () => {
+    seed = Array.from({ length: 9 }, () => 10 + Math.floor(Math.random() * 90));
+    reset();
+  };
+  $("#sort-step").onclick = () => {
+    stop();
+    step();
+  };
+  $("#sort-play").onclick = () => {
+    if (timer) {
+      stop();
+      return;
+    }
+    if (cursor === frames.length - 1) {
+      cursor = 0;
+      render();
+    }
+    $("#sort-play").textContent = "Ⅱ Pause";
+    timer = setInterval(step, 120);
+  };
+  reset();
+}
+function setupPath() {
+  const rows = 8,
+    cols = 12;
+  let start = 12,
+    end = 82,
+    walls = new Set([16, 28, 40, 52, 64, 76, 51, 50]),
+    result = null;
+  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="path-mode">Ubah sel</label><select id="path-mode"><option value="wall">Rintangan</option><option value="start">Titik awal</option><option value="end">Tujuan</option></select></div><button class="button outline" id="path-clear">Hapus dinding</button><button class="button" id="path-run">Cari rute →</button></div><div class="lab-output"><div class="path-board" id="path-board" aria-label="Grid pathfinding"></div></div><div class="path-legend"><span><i style="background:#2D6CDF"></i>Awal / tujuan</span><span><i style="background:#8593a7"></i>Dinding</span><span><i style="background:#355b8a"></i>Dikunjungi</span><span><i style="background:#DCC9A1"></i>Rute terpendek</span></div><p id="path-status" class="lab-status" aria-live="polite">Atur titik dan rintangan, lalu jalankan BFS.</p>`;
+  const board = $("#path-board");
+  board.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  function render() {
+    board.replaceChildren();
+    for (let index = 0; index < rows * cols; index++) {
+      const role =
+        index === start
+          ? "start"
+          : index === end
+            ? "end"
+            : walls.has(index)
+              ? "wall"
+              : result?.path.includes(index)
+                ? "route"
+                : result?.visited.has(index)
+                  ? "visited"
+                  : "";
+      const cell = makeEl(
+        "button",
+        role === "start" ? "S" : role === "end" ? "E" : "",
+        "path-cell" + (role ? " " + role : ""),
+      );
+      cell.type = "button";
+      cell.setAttribute(
+        "aria-label",
+        `Baris ${Math.floor(index / cols) + 1}, kolom ${(index % cols) + 1}: ${role || "kosong"}`,
+      );
+      cell.onclick = () => {
+        const mode = $("#path-mode").value;
+        if (mode === "start") {
+          if (index === end) return;
+          start = index;
+          walls.delete(index);
+        } else if (mode === "end") {
+          if (index === start) return;
+          end = index;
+          walls.delete(index);
+        } else if (index !== start && index !== end) {
+          walls.has(index) ? walls.delete(index) : walls.add(index);
+        }
+        result = null;
+        $("#path-status").textContent =
+          "Grid diperbarui. Jalankan BFS untuk menghitung kembali.";
+        render();
+        board.children[index]?.focus();
+      };
+      board.append(cell);
+    }
+  }
+  $("#path-clear").onclick = () => {
+    walls.clear();
+    result = null;
+    $("#path-status").textContent = "Semua dinding dihapus.";
+    render();
+  };
+  $("#path-run").onclick = () => {
+    result = bfsGrid(rows, cols, start, end, walls);
+    render();
+    $("#path-status").textContent = result.path.length
+      ? `Rute terpendek: ${result.path.length - 1} langkah · ${result.visited.size} sel dikunjungi.`
+      : `Tidak ada rute · ${result.visited.size} sel dikunjungi.`;
+  };
+  render();
+}
+function setupList() {
+  const chain = new LinkedChain(["A", "B", "C"]);
+  labBody.innerHTML = `<form class="lab-controls" id="list-form"><div class="lab-control"><label for="list-input">Nilai node</label><input id="list-input" maxlength="14" placeholder="Contoh: X" required></div><button class="button" type="submit">+ Append</button><button class="button outline" id="list-remove-first" type="button">Hapus head</button><button class="button outline" id="list-reset" type="button">Reset</button></form><div class="lab-output"><div class="linked-display" id="linked-display"></div></div><div class="lab-stat" id="list-stats"></div><p class="lab-status" id="list-status" aria-live="polite">Setiap node menunjuk nilai berikutnya hingga NULL.</p>`;
+  function render() {
+    const display = $("#linked-display");
+    display.replaceChildren();
+    display.append(makeEl("span", "HEAD →", "next-arrow"));
+    chain.values().forEach((v, i) => {
+      const node = makeEl("div", "", "linked-node");
+      node.append(makeEl("span", v));
+      const del = makeEl("button", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "Hapus node " + (i + 1));
+      del.onclick = () => {
+        chain.removeAt(i);
+        $("#list-status").textContent =
+          `Node ${i + 1} dihapus; relasi next diperbarui.`;
+        render();
+      };
+      node.append(del);
+      display.append(node, makeEl("span", "→", "next-arrow"));
+    });
+    display.append(makeEl("span", "NULL", "next-arrow"));
+    $("#list-stats").textContent =
+      `Size: ${chain.size}  ·  Head: ${chain.head?.value ?? "NULL"}  ·  Tail: ${chain.tail?.value ?? "NULL"}`;
+    $("#list-remove-first").disabled = !chain.size;
+  }
+  $("#list-form").onsubmit = (e) => {
+    e.preventDefault();
+    const v = $("#list-input").value.trim();
+    if (!v) return;
+    if (chain.size >= 12) {
+      $("#list-status").textContent = "Lab dibatasi 12 node.";
+      return;
+    }
+    chain.append(v);
+    $("#list-input").value = "";
+    $("#list-status").textContent =
+      "Node ditambahkan di tail; next node baru bernilai NULL.";
+    render();
+  };
+  $("#list-remove-first").onclick = () => {
+    chain.removeAt(0);
+    $("#list-status").textContent = "Head bergeser ke node berikutnya.";
+    render();
+  };
+  $("#list-reset").onclick = () => {
+    while (chain.size) chain.removeAt(0);
+    ["A", "B", "C"].forEach((v) => chain.append(v));
+    $("#list-status").textContent = "Linked list kembali ke data awal.";
+    render();
+  };
+  render();
+}
+function setupComplexity() {
+  labBody.innerHTML = `<div class="lab-control"><label for="complexity-n">Ukuran input n: <strong id="complexity-value">10</strong></label><input type="range" id="complexity-n" min="2" max="24" value="10" step="1"></div><div class="lab-output"><div class="complexity-list" id="complexity-list"></div></div><p class="lab-status">Panjang bar menggunakan skala log(1 + nilai) agar fungsi eksponensial dan fungsi kecil tetap terbaca. Ini pertumbuhan fungsi, bukan satuan waktu benchmark.</p>`;
+  function render() {
+    const n = Number($("#complexity-n").value),
+      values = [
+        ["1", 1],
+        ["log₂ n", Math.log2(n)],
+        ["n", n],
+        ["n log₂ n", n * Math.log2(n)],
+        ["n²", n * n],
+        ["2ⁿ", 2 ** n],
+      ],
+      max = Math.log1p(values.at(-1)[1]);
+    $("#complexity-value").textContent = n;
+    const list = $("#complexity-list");
+    list.replaceChildren();
+    values.forEach(([label, value]) => {
+      const row = makeEl("div", "", "complexity-row"),
+        track = makeEl("div", "", "complexity-track"),
+        fill = makeEl("div", "", "complexity-fill");
+      fill.style.width = (100 * Math.log1p(value)) / max + "%";
+      track.append(fill);
+      row.append(
+        makeEl("span", label),
+        track,
+        makeEl(
+          "span",
+          value.toLocaleString("id-ID", { maximumFractionDigits: 2 }),
+          "complexity-num",
+        ),
+      );
+      list.append(row);
+    });
+  }
+  $("#complexity-n").oninput = render;
+  render();
+}
+function setupLogic() {
+  let a = 0,
+    b = 0;
+  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="logic-gate">Gerbang</label><select id="logic-gate"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option><option>NOT</option></select></div><button class="bit-toggle" id="logic-a" aria-pressed="false">A: 0</button><button class="bit-toggle" id="logic-b" aria-pressed="false">B: 0</button></div><div class="lab-output"><div class="logic-output"><span id="logic-inputs">0, 0</span><span>→</span><span class="logic-chip" id="logic-chip">AND</span><span>→</span><span class="logic-result" id="logic-result">0</span></div></div><table class="truth-table"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table><p class="lab-status" id="logic-status" aria-live="polite"></p>`;
+  function render() {
+    const gate = $("#logic-gate").value,
+      unary = gate === "NOT",
+      value = gateValue(gate, a, b);
+    $("#logic-a").textContent = "A: " + a;
+    $("#logic-b").textContent = "B: " + b;
+    $("#logic-a").setAttribute("aria-pressed", String(!!a));
+    $("#logic-b").setAttribute("aria-pressed", String(!!b));
+    $("#logic-b").disabled = unary;
+    $("#logic-inputs").textContent = unary ? String(a) : `${a}, ${b}`;
+    $("#logic-chip").textContent = gate;
+    $("#logic-result").textContent = value;
+    $("#truth-head").innerHTML = unary
+      ? "<tr><th>A</th><th>Output</th></tr>"
+      : "<tr><th>A</th><th>B</th><th>Output</th></tr>";
+    const tbody = $("#truth-body");
+    tbody.replaceChildren();
+    const combinations = unary
+      ? [
+          [0, 0],
+          [1, 0],
+        ]
+      : [
+          [0, 0],
+          [0, 1],
+          [1, 0],
+          [1, 1],
+        ];
+    combinations.forEach(([x, y]) => {
+      const tr = makeEl(
+        "tr",
+        "",
+        x === a && (unary || y === b) ? "active" : "",
+      );
+      tr.append(makeEl("td", String(x)));
+      if (!unary) tr.append(makeEl("td", String(y)));
+      tr.append(makeEl("td", String(gateValue(gate, x, y))));
+      tbody.append(tr);
+    });
+    $("#logic-status").textContent =
+      `${gate} dengan input ${unary ? a : a + ", " + b} menghasilkan ${value}. Baris yang sesuai disorot.`;
+  }
+  $("#logic-gate").onchange = render;
+  $("#logic-a").onclick = () => {
+    a = 1 - a;
+    render();
+  };
+  $("#logic-b").onclick = () => {
+    b = 1 - b;
+    render();
+  };
+  render();
+}
 
 // A factual, printable CV draft (HTML download works offline; use Print / Save as PDF).
-const cvDocument=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muhammad Haidar Amru — CV ringkas</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:10.5pt/1.55 Arial,sans-serif;color:#0A1B33;max-width:780px;margin:35px auto;padding:24px}h1{font-size:23pt;margin:0 0 3px;letter-spacing:-.025em}h2{font-size:11.5pt;color:#12355B;border-bottom:1px solid #DCC9A1;padding-bottom:4px;margin:18px 0 6px}h3{font-size:10.5pt;margin:8px 0 3px}p,ul{margin:4px 0}ul{padding-left:18px}a{color:#12355B}small{color:#58687a}header{border-bottom:3px solid #12355B;padding-bottom:12px}.print-button{border:0;border-radius:6px;background:#12355B;color:#fff;padding:9px 15px;cursor:pointer}@media print{body{max-width:none;margin:0;padding:0}.print-button{display:none}a{color:inherit;text-decoration:none}}</style></head><body><button class="print-button" onclick="window.print()">Print / Save as PDF</button><header><h1>Muhammad Haidar Amru</h1><p>Informatics Student · Aspiring Software Developer</p><p><a href="mailto:haidaramru@student.uns.ac.id">haidaramru@student.uns.ac.id</a> · <a href="https://github.com/Haidar-Amroe">github.com/Haidar-Amroe</a></p></header><h2>Profile</h2><p>Mahasiswa Informatika yang tertarik pada pengembangan perangkat lunak, problem solving, algoritma, dan pengembangan web.</p><h2>Education</h2><h3>Universitas Sebelas Maret</h3><p>Informatika · Fakultas Teknologi Informasi dan Sains Data</p><h2>Selected Projects</h2><h3>Held–Karp MCOP Route Planning — Academic team project</h3><ul><li>Implementasi solver Held–Karp berbasis bitmask dan Pareto frontier untuk MCOP.</li><li>Pengujian skalabilitas, pengujian solusi, dan penyusunan Bab III artikel tim.</li><li>Teknologi: Python, dynamic programming, algorithm testing.</li></ul><p><a href="${researchBase}">Repositori proyek dan dokumentasi</a></p><h3>FATISDA Medical Center — Academic programming project</h3><ul><li>Aplikasi konsol untuk pengelolaan data pasien, implementasi linked list, serta fitur pencarian.</li><li>Teknologi: C, pointer, linked list.</li></ul><h3>My Story — Personal web exploration</h3><p>Eksplorasi semantic HTML, responsive layout, CSS grid, dan flexbox.</p><h2>Technical Toolbox</h2><p><strong>Used in projects:</strong> C, Python, HTML, CSS, Git, GitHub.</p><p><strong>Academic practice:</strong> Java, C++, Kotlin, JavaScript, SQL, Java Swing.</p><p><strong>Fundamentals:</strong> OOP, data structures, algorithm design, complexity analysis, database fundamentals.</p><h2>Collaboration</h2><p>Proyek tim Desain dan Analisis Algoritma; komunikasi informasi kegiatan webinar SCOPE bersama BEM FATISDA UNS.</p><p style="margin-top:14px"><small>CV ringkas berdasarkan informasi portofolio. Riwayat lengkap, tanggal, pengalaman lain, dan tautan profesional perlu ditinjau pemilik sebelum digunakan.</small></p></body></html>`;
-function downloadCv(){const url=URL.createObjectURL(new Blob([cvDocument],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Muhammad_Haidar_Amru_CV_Ringkas.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('CV ringkas diunduh. Buka lalu Print / Save as PDF.')}
+const cvDocument = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muhammad Haidar Amru — CV ringkas</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:10.5pt/1.55 Arial,sans-serif;color:#0A1B33;max-width:780px;margin:35px auto;padding:24px}h1{font-size:23pt;margin:0 0 3px;letter-spacing:-.025em}h2{font-size:11.5pt;color:#12355B;border-bottom:1px solid #DCC9A1;padding-bottom:4px;margin:18px 0 6px}h3{font-size:10.5pt;margin:8px 0 3px}p,ul{margin:4px 0}ul{padding-left:18px}a{color:#12355B}small{color:#58687a}header{border-bottom:3px solid #12355B;padding-bottom:12px}.print-button{border:0;border-radius:6px;background:#12355B;color:#fff;padding:9px 15px;cursor:pointer}@media print{body{max-width:none;margin:0;padding:0}.print-button{display:none}a{color:inherit;text-decoration:none}}</style></head><body><button class="print-button" onclick="window.print()">Print / Save as PDF</button><header><h1>Muhammad Haidar Amru</h1><p>Informatics Student · Aspiring Software Developer</p><p><a href="mailto:haidaramru@student.uns.ac.id">haidaramru@student.uns.ac.id</a> · <a href="https://github.com/Haidar-Amroe">github.com/Haidar-Amroe</a></p></header><h2>Profile</h2><p>Mahasiswa Informatika yang tertarik pada pengembangan perangkat lunak, problem solving, algoritma, dan pengembangan web.</p><h2>Education</h2><h3>Universitas Sebelas Maret</h3><p>Informatika · Fakultas Teknologi Informasi dan Sains Data</p><h2>Selected Projects</h2><h3>Held–Karp MCOP Route Planning — Academic team project</h3><ul><li>Implementasi solver Held–Karp berbasis bitmask dan Pareto frontier untuk MCOP.</li><li>Pengujian skalabilitas, pengujian solusi, dan penyusunan Bab III artikel tim.</li><li>Teknologi: Python, dynamic programming, algorithm testing.</li></ul><p><a href="${researchBase}">Repositori proyek dan dokumentasi</a></p><h3>FATISDA Medical Center — Academic programming project</h3><ul><li>Aplikasi konsol untuk pengelolaan data pasien, implementasi linked list, serta fitur pencarian.</li><li>Teknologi: C, pointer, linked list.</li></ul><h3>My Story — Personal web exploration</h3><p>Eksplorasi semantic HTML, responsive layout, CSS grid, dan flexbox.</p><h2>Technical Toolbox</h2><p><strong>Used in projects:</strong> C, Python, HTML, CSS, Git, GitHub.</p><p><strong>Academic practice:</strong> Java, C++, Kotlin, JavaScript, SQL, Java Swing.</p><p><strong>Fundamentals:</strong> OOP, data structures, algorithm design, complexity analysis, database fundamentals.</p><h2>Collaboration</h2><p>Proyek tim Desain dan Analisis Algoritma; komunikasi informasi kegiatan webinar SCOPE bersama BEM FATISDA UNS.</p><p style="margin-top:14px"><small>CV ringkas berdasarkan informasi portofolio.</small></p></body></html>`;
+function downloadCv() {
+  const url = URL.createObjectURL(
+    new Blob([cvDocument], { type: "text/html;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Muhammad_Haidar_Amru_CV_Ringkas.html";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast("CV ringkas diunduh. Buka lalu Print / Save as PDF.");
+}
 
 // Command palette can navigate, open labs and notes, or trigger real actions.
-const paletteDialog=$('#palette-dialog'),paletteInput=$('#palette-input'),paletteList=$('#palette-list');let paletteResults=[],paletteIndex=0,paletteReturn=null,paletteExecuted=false;
-const paletteCommands=[['Beranda','Halaman',()=>scrollToSection('home')],['Me & My Projects • Proyek / Tentang','Halaman',()=>scrollToSection('about')],['Proyek pilihan / Selected work','Section',()=>scrollToSection('projects')],['Eksperimen • Developer playground','Halaman',()=>scrollToSection('playground')],['Kontak / Contact','Halaman',()=>scrollToSection('contact')],['Tentang saya / About me','Section',()=>scrollToSection('about')],['Technical toolbox','Section',()=>scrollToSection('skills')],['Developer journey / Perjalanan','Section',()=>scrollToSection('journey')],['Currently learning','Section',()=>scrollToSection('learning')],['Coding Lab','Section',()=>scrollToSection('coding-lab')],['Developer notes / Catatan','Section',()=>scrollToSection('notes')],['Held-Karp case study','Proyek',()=>openCase('heldkarp')],['FATISDA Medical Center','Proyek',()=>openCase('medical')],["VCT Pacific 2026 Database Mockup",'Proyek • Basis Data',()=>openCase('vct')],["ChaosCRT — Image Cryptography",'Proyek • Matematika Diskrit II',()=>openCase('chaoscrt')],["Retail Shop Management",'Proyek • Struktur Data & Algoritma',()=>openCase('retail')],["Tasktics",'Proyek • Pemrograman Berorientasi Objek',()=>openCase('tasktics')],["Digital Chess Timer",'Proyek • Sistem Digital',()=>openCase('chess')],["Math Games Adventure",'Proyek • Konsep Pemrograman',()=>openCase('mathgame')],...Object.entries(labDescriptions).map(([key,data])=>[data[0],'Coding lab',()=>openLab(key)]),['Dynamic Programming notes','Catatan',()=>openCase('note-dp')],['Pointers and Linked Lists notes','Catatan',()=>openCase('note-pointers')],['Java Thread Synchronization notes','Catatan',()=>openCase('note-thread')],['Buka GitHub','Link',openGitHub],['Buka Instagram · @haidar_amroe','Link',openInstagram],['Unduh CV ringkas','Aksi',downloadCv],['Ganti light / dark mode','Aksi',()=>applyTheme(root.dataset.theme==='dark'?'light':'dark')]];
-function selectPalette(index){if(!paletteResults.length)return;paletteIndex=(index+paletteResults.length)%paletteResults.length;$$('.palette-item',paletteList).forEach((b,i)=>b.setAttribute('aria-selected',String(i===paletteIndex)));paletteInput.setAttribute('aria-activedescendant','palette-item-'+paletteIndex);paletteList.children[paletteIndex]?.scrollIntoView({block:'nearest'})}
-function runPalette(index){const result=paletteResults[index];if(!result)return;paletteExecuted=true;paletteDialog.close();if(paletteReturn?.isConnected)paletteReturn.focus({preventScroll:true});result[2]()}
-function renderPalette(){const q=paletteInput.value.trim().toLowerCase();paletteResults=paletteCommands.filter(c=>`${c[0]} ${c[1]}`.toLowerCase().includes(q));paletteList.replaceChildren();paletteIndex=0;paletteResults.forEach(([label,group],i)=>{const b=makeEl('button','','palette-item');b.type='button';b.id='palette-item-'+i;b.setAttribute('role','option');b.append(makeEl('span',label),makeEl('small',group+' ↵'));b.onclick=()=>runPalette(i);paletteList.append(b)});if(!paletteResults.length){paletteList.append(makeEl('p','Tidak ada hasil.','empty'));paletteInput.removeAttribute('aria-activedescendant')}else selectPalette(0)}
-function openPalette(){if(paletteDialog.open){paletteDialog.close();return}if(labDialog.open||dialog.open)return;paletteReturn=document.activeElement;paletteExecuted=false;paletteInput.value='';renderPalette();paletteDialog.showModal();paletteInput.focus()}
-$('#palette-open').addEventListener('click',openPalette);paletteInput.addEventListener('input',renderPalette);paletteInput.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();selectPalette(paletteIndex+1)}else if(e.key==='ArrowUp'){e.preventDefault();selectPalette(paletteIndex-1)}else if(e.key==='Enter'){e.preventDefault();runPalette(paletteIndex)}});paletteDialog.addEventListener('close',()=>{if(!paletteExecuted)paletteReturn?.focus({preventScroll:true})});paletteDialog.addEventListener('click',e=>{if(e.target===paletteDialog)paletteDialog.close()});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette()}});
+const paletteDialog = $("#palette-dialog"),
+  paletteInput = $("#palette-input"),
+  paletteList = $("#palette-list");
+let paletteResults = [],
+  paletteIndex = 0,
+  paletteReturn = null,
+  paletteExecuted = false;
+const paletteCommands = [
+  ["Beranda", "Halaman", () => scrollToSection("home")],
+  [
+    "Me & My Projects • Proyek / Tentang",
+    "Halaman",
+    () => scrollToSection("about"),
+  ],
+  [
+    "Proyek pilihan / Selected work",
+    "Section",
+    () => scrollToSection("projects"),
+  ],
+  [
+    "Eksperimen • Developer playground",
+    "Halaman",
+    () => scrollToSection("playground"),
+  ],
+  ["Kontak / Contact", "Halaman", () => scrollToSection("contact")],
+  ["Tentang saya / About me", "Section", () => scrollToSection("about")],
+  ["Technical toolbox", "Section", () => scrollToSection("skills")],
+  [
+    "Developer journey / Perjalanan",
+    "Section",
+    () => scrollToSection("journey"),
+  ],
+  ["Currently learning", "Section", () => scrollToSection("learning")],
+  ["Coding Lab", "Section", () => scrollToSection("coding-lab")],
+  ["Developer notes / Catatan", "Section", () => scrollToSection("notes")],
+  ["Held-Karp case study", "Proyek", () => openCase("heldkarp")],
+  ["FATISDA Medical Center", "Proyek", () => openCase("medical")],
+  [
+    "VCT Pacific 2026 Database Mockup",
+    "Proyek • Basis Data",
+    () => openCase("vct"),
+  ],
+  [
+    "ChaosCRT — Image Cryptography",
+    "Proyek • Matematika Diskrit II",
+    () => openCase("chaoscrt"),
+  ],
+  [
+    "Retail Shop Management",
+    "Proyek • Struktur Data & Algoritma",
+    () => openCase("retail"),
+  ],
+  [
+    "Tasktics",
+    "Proyek • Pemrograman Berorientasi Objek",
+    () => openCase("tasktics"),
+  ],
+  ["Digital Chess Timer", "Proyek • Sistem Digital", () => openCase("chess")],
+  [
+    "Math Games Adventure",
+    "Proyek • Konsep Pemrograman",
+    () => openCase("mathgame"),
+  ],
+  ...Object.entries(labDescriptions).map(([key, data]) => [
+    data[0],
+    "Coding lab",
+    () => openLab(key),
+  ]),
+  ["Dynamic Programming notes", "Catatan", () => openCase("note-dp")],
+  [
+    "Pointers and Linked Lists notes",
+    "Catatan",
+    () => openCase("note-pointers"),
+  ],
+  [
+    "Java Thread Synchronization notes",
+    "Catatan",
+    () => openCase("note-thread"),
+  ],
+  ["Buka GitHub", "Link", openGitHub],
+  ["Buka Instagram · @haidar_amroe", "Link", openInstagram],
+  ["Unduh CV ringkas", "Aksi", downloadCv],
+  [
+    "Ganti light / dark mode",
+    "Aksi",
+    () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark"),
+  ],
+];
+function selectPalette(index) {
+  if (!paletteResults.length) return;
+  paletteIndex = (index + paletteResults.length) % paletteResults.length;
+  $$(".palette-item", paletteList).forEach((b, i) =>
+    b.setAttribute("aria-selected", String(i === paletteIndex)),
+  );
+  paletteInput.setAttribute(
+    "aria-activedescendant",
+    "palette-item-" + paletteIndex,
+  );
+  paletteList.children[paletteIndex]?.scrollIntoView({ block: "nearest" });
+}
+function runPalette(index) {
+  const result = paletteResults[index];
+  if (!result) return;
+  paletteExecuted = true;
+  paletteDialog.close();
+  if (paletteReturn?.isConnected) paletteReturn.focus({ preventScroll: true });
+  result[2]();
+}
+function renderPalette() {
+  const q = paletteInput.value.trim().toLowerCase();
+  paletteResults = paletteCommands.filter((c) =>
+    `${c[0]} ${c[1]}`.toLowerCase().includes(q),
+  );
+  paletteList.replaceChildren();
+  paletteIndex = 0;
+  paletteResults.forEach(([label, group], i) => {
+    const b = makeEl("button", "", "palette-item");
+    b.type = "button";
+    b.id = "palette-item-" + i;
+    b.setAttribute("role", "option");
+    b.append(makeEl("span", label), makeEl("small", group + " ↵"));
+    b.onclick = () => runPalette(i);
+    paletteList.append(b);
+  });
+  if (!paletteResults.length) {
+    paletteList.append(makeEl("p", "Tidak ada hasil.", "empty"));
+    paletteInput.removeAttribute("aria-activedescendant");
+  } else selectPalette(0);
+}
+function openPalette() {
+  if (paletteDialog.open) {
+    paletteDialog.close();
+    return;
+  }
+  if (labDialog.open || dialog.open) return;
+  paletteReturn = document.activeElement;
+  paletteExecuted = false;
+  paletteInput.value = "";
+  renderPalette();
+  paletteDialog.showModal();
+  paletteInput.focus();
+}
+$("#palette-open").addEventListener("click", openPalette);
+paletteInput.addEventListener("input", renderPalette);
+paletteInput.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    selectPalette(paletteIndex + 1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    selectPalette(paletteIndex - 1);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    runPalette(paletteIndex);
+  }
+});
+paletteDialog.addEventListener("close", () => {
+  if (!paletteExecuted) paletteReturn?.focus({ preventScroll: true });
+});
+paletteDialog.addEventListener("click", (e) => {
+  if (e.target === paletteDialog) paletteDialog.close();
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openPalette();
+  }
+});
 
 // Fetch only public GitHub data; an offline portfolio remains useful on failure.
-function applyGithubAvatar(p){
-  const avatar=$('#profile-avatar'),initials=$('#avatar-initials');if(!avatar||!initials)return;
-  if(typeof p.avatar_url!=='string'||!p.avatar_url.startsWith('https://avatars.githubusercontent.com/'))return;
-  avatar.onload=()=>{avatar.hidden=false;initials.hidden=true;avatar.parentElement.classList.add('initials-removed')};
-  avatar.onerror=()=>{avatar.hidden=true;initials.hidden=false;avatar.parentElement.classList.remove('initials-removed')};
-  avatar.src=p.avatar_url;
+function applyGithubAvatar(p) {
+  const avatar = $("#profile-avatar"),
+    initials = $("#avatar-initials");
+  if (!avatar || !initials) return;
+  if (
+    typeof p.avatar_url !== "string" ||
+    !p.avatar_url.startsWith("https://avatars.githubusercontent.com/")
+  )
+    return;
+  avatar.onload = () => {
+    avatar.hidden = false;
+    initials.hidden = true;
+    avatar.parentElement.classList.add("initials-removed");
+  };
+  avatar.onerror = () => {
+    avatar.hidden = true;
+    initials.hidden = false;
+    avatar.parentElement.classList.remove("initials-removed");
+  };
+  avatar.src = p.avatar_url;
 }
-async function loadGithubProfile(){
-  if(!$('#profile-avatar'))return;
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
-  try{const response=await fetch('https://api.github.com/users/Haidar-Amroe',{headers:{Accept:'application/vnd.github+json'},signal:controller.signal});if(response.ok)applyGithubAvatar(await response.json())}catch(_){}finally{clearTimeout(timeout)}
+async function loadGithubProfile() {
+  if (!$("#profile-avatar")) return;
+  const controller = new AbortController(),
+    timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch("https://api.github.com/users/Haidar-Amroe", {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller.signal,
+    });
+    if (response.ok) applyGithubAvatar(await response.json());
+  } catch (_) {
+  } finally {
+    clearTimeout(timeout);
+  }
 }
-async function loadGithub(){
-  const button=$('#github-load'),status=$('#github-status'),list=$('#gh-list');if(!button||!status||!list||button.disabled)return;
-  button.disabled=true;button.textContent='Memuat…';status.textContent='Mengambil data publik dari GitHub.';
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
-  try{
-    const queries=['https://api.github.com/users/Haidar-Amroe','https://api.github.com/users/Haidar-Amroe/repos?sort=updated&direction=desc&per_page=3'];
-    const results=await Promise.all(queries.map(u=>fetch(u,{headers:{Accept:'application/vnd.github+json'},signal:controller.signal})));
-    if(results.some(r=>!r.ok))throw new Error('Data unavailable');
-    const [p,repos]=await Promise.all(results.map(r=>r.json()));if(typeof p.public_repos!=='number'||!Array.isArray(repos))throw new Error('Invalid data');
-    $('#gh-repos').textContent=p.public_repos;$('#gh-followers').textContent=p.followers;$('#gh-following').textContent=p.following;list.replaceChildren();
-    repos.forEach(repo=>{if(typeof repo.html_url!=='string'||!repo.html_url.startsWith('https://github.com/'))return;const a=makeEl('a','','repo');a.href=repo.html_url;a.target='_blank';a.rel='noopener';a.append(makeEl('strong',repo.name),makeEl('span',(repo.language||'Repo')+' ↗','muted'));list.append(a)});
-    list.hidden=!list.children.length;
-    status.textContent='Data publik dimuat • repositori diurutkan berdasarkan pembaruan.';button.textContent='Muat ulang ↻';
-  }catch(err){status.textContent='Data GitHub belum dapat dimuat. Tautan profil dan repositori proyek tetap tersedia.';button.textContent='Coba lagi ↻'}finally{clearTimeout(timeout);button.disabled=false}
+async function loadGithub() {
+  const button = $("#github-load"),
+    status = $("#github-status"),
+    list = $("#gh-list");
+  if (!button || !status || !list || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Memuat…";
+  status.textContent = "Mengambil data publik dari GitHub.";
+  const controller = new AbortController(),
+    timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const queries = [
+      "https://api.github.com/users/Haidar-Amroe",
+      "https://api.github.com/users/Haidar-Amroe/repos?sort=updated&direction=desc&per_page=3",
+    ];
+    const results = await Promise.all(
+      queries.map((u) =>
+        fetch(u, {
+          headers: { Accept: "application/vnd.github+json" },
+          signal: controller.signal,
+        }),
+      ),
+    );
+    if (results.some((r) => !r.ok)) throw new Error("Data unavailable");
+    const [p, repos] = await Promise.all(results.map((r) => r.json()));
+    if (typeof p.public_repos !== "number" || !Array.isArray(repos))
+      throw new Error("Invalid data");
+    $("#gh-repos").textContent = p.public_repos;
+    $("#gh-followers").textContent = p.followers;
+    $("#gh-following").textContent = p.following;
+    list.replaceChildren();
+    repos.forEach((repo) => {
+      if (
+        typeof repo.html_url !== "string" ||
+        !repo.html_url.startsWith("https://github.com/")
+      )
+        return;
+      const a = makeEl("a", "", "repo");
+      a.href = repo.html_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.append(
+        makeEl("strong", repo.name),
+        makeEl("span", (repo.language || "Repo") + " ↗", "muted"),
+      );
+      list.append(a);
+    });
+    list.hidden = !list.children.length;
+    status.textContent =
+      "Data publik dimuat • repositori diurutkan berdasarkan pembaruan.";
+    button.textContent = "Muat ulang ↻";
+  } catch (err) {
+    status.textContent =
+      "Data GitHub belum dapat dimuat. Tautan profil dan repositori proyek tetap tersedia.";
+    button.textContent = "Coba lagi ↻";
+  } finally {
+    clearTimeout(timeout);
+    button.disabled = false;
+  }
 }
-if($('#github-load')){$('#github-load').addEventListener('click',loadGithub);setTimeout(loadGithub,350)}
-if($('#profile-avatar'))setTimeout(loadGithubProfile,350);
+if ($("#github-load")) {
+  $("#github-load").addEventListener("click", loadGithub);
+  setTimeout(loadGithub, 350);
+}
+if ($("#profile-avatar")) setTimeout(loadGithubProfile, 350);
 // A command palette result can deep-link to and open a case or lab on its page.
-const pending=new URLSearchParams(location.search);
-const pendingCase=pending.get('case'),pendingLab=pending.get('lab');
-if(pendingCase&&Object.hasOwn(caseStudies,pendingCase)){
-  const owner=projectCaseKeys.has(pendingCase)?'projects':'experiments';
-  if(currentPage===owner)requestAnimationFrame(()=>openCase(pendingCase));
+const pending = new URLSearchParams(location.search);
+const pendingCase = pending.get("case"),
+  pendingLab = pending.get("lab");
+if (pendingCase && Object.hasOwn(caseStudies, pendingCase)) {
+  const owner = projectCaseKeys.has(pendingCase) ? "projects" : "experiments";
+  if (currentPage === owner) requestAnimationFrame(() => openCase(pendingCase));
+} else if (
+  pendingLab &&
+  Object.hasOwn(labDescriptions, pendingLab) &&
+  currentPage === "experiments"
+)
+  requestAnimationFrame(() => openLab(pendingLab));
+if (pendingCase || pendingLab) {
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete("case");
+    url.searchParams.delete("lab");
+    window.history.replaceState(window.history.state, "", url.href);
+  } catch (_) {}
 }
-else if(pendingLab&&Object.hasOwn(labDescriptions,pendingLab)&&currentPage==='experiments')requestAnimationFrame(()=>openLab(pendingLab));
-if(pendingCase||pendingLab){try{const url=new URL(location.href);url.searchParams.delete('case');url.searchParams.delete('lab');window.history.replaceState(window.history.state,'',url.href)}catch(_){}}
 // Reveal only below-fold content; reduced-motion users see all cards immediately.
-if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const reveal=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.remove('reveal-pending');entry.target.classList.add('reveal-in');reveal.unobserve(entry.target)}}),{rootMargin:'0px 0px 35px 0px',threshold:.04});$$('main .card').forEach(card=>{if(card.getBoundingClientRect().top>innerHeight+35){card.classList.add('reveal-pending');reveal.observe(card)}})}
+if (
+  "IntersectionObserver" in window &&
+  !matchMedia("(prefers-reduced-motion: reduce)").matches
+) {
+  const reveal = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.remove("reveal-pending");
+          entry.target.classList.add("reveal-in");
+          reveal.unobserve(entry.target);
+        }
+      }),
+    { rootMargin: "0px 0px 35px 0px", threshold: 0.04 },
+  );
+  $$("main .card").forEach((card) => {
+    if (card.getBoundingClientRect().top > innerHeight + 35) {
+      card.classList.add("reveal-pending");
+      reveal.observe(card);
+    }
+  });
+}
 
 // Desktop navigation indicator follows pointer/focus and returns to this page.
-function initNavIndicator(){
-  const active=$('#nav-links a.active');if(!active)return;
-  const indicator=makeEl('span','','nav-indicator');indicator.setAttribute('aria-hidden','true');nav.append(indicator);nav.classList.add('has-indicator');
-  const links=$$('a',nav),move=link=>{
-    const parent=nav.getBoundingClientRect(),rect=link.getBoundingClientRect();
-    indicator.style.width=rect.width+'px';indicator.style.transform='translateX('+(rect.left-parent.left)+'px)';
-  };
-  links.forEach(link=>{link.addEventListener('pointerenter',()=>move(link));link.addEventListener('focus',()=>move(link))});
-  nav.addEventListener('pointerleave',()=>move(active));
-  nav.addEventListener('focusout',e=>{if(!nav.contains(e.relatedTarget))move(active)});
-  window.addEventListener('resize',()=>move(active),{passive:true});
-  if('ResizeObserver' in window)new ResizeObserver(()=>move(active)).observe(nav);
-  document.fonts?.ready.then(()=>move(active));move(active);
+function initNavIndicator() {
+  const active = $("#nav-links a.active");
+  if (!active) return;
+  const indicator = makeEl("span", "", "nav-indicator");
+  indicator.setAttribute("aria-hidden", "true");
+  nav.append(indicator);
+  nav.classList.add("has-indicator");
+  const links = $$("a", nav),
+    move = (link) => {
+      const parent = nav.getBoundingClientRect(),
+        rect = link.getBoundingClientRect();
+      indicator.style.width = rect.width + "px";
+      indicator.style.transform =
+        "translateX(" + (rect.left - parent.left) + "px)";
+    };
+  links.forEach((link) => {
+    link.addEventListener("pointerenter", () => move(link));
+    link.addEventListener("focus", () => move(link));
+  });
+  nav.addEventListener("pointerleave", () => move(active));
+  nav.addEventListener("focusout", (e) => {
+    if (!nav.contains(e.relatedTarget)) move(active);
+  });
+  window.addEventListener("resize", () => move(active), { passive: true });
+  if ("ResizeObserver" in window)
+    new ResizeObserver(() => move(active)).observe(nav);
+  document.fonts?.ready.then(() => move(active));
+  move(active);
 }
 initNavIndicator();
-$('#palette-close')?.addEventListener('click',()=>paletteDialog.close());
+$("#palette-close")?.addEventListener("click", () => paletteDialog.close());
 
 // A fixed back-to-top action appears only after the visitor scrolls.
-const topButton=makeEl('button','↑','back-to-top');
-topButton.type='button';topButton.setAttribute('aria-label','Kembali ke atas');topButton.title='Kembali ke atas';
+const topButton = makeEl("button", "↑", "back-to-top");
+topButton.type = "button";
+topButton.setAttribute("aria-label", "Kembali ke atas");
+topButton.title = "Kembali ke atas";
 document.body.append(topButton);
-const updateTopButton=()=>topButton.classList.toggle('visible',window.scrollY>480);
-window.addEventListener('scroll',updateTopButton,{passive:true});updateTopButton();
-topButton.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+const updateTopButton = () =>
+  topButton.classList.toggle("visible", window.scrollY > 480);
+window.addEventListener("scroll", updateTopButton, { passive: true });
+updateTopButton();
+topButton.addEventListener("click", () =>
+  window.scrollTo({
+    top: 0,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  }),
+);
 
 // Browser-only adaptation of FIFO and the scan/undo stack in the Java POS.
-function initRetailDemo(){
-  const demo=$('#retail-demo');if(!demo)return;
-  let queue=[],counter=1,stock=120,actions=[];
-  const customer=id=>'R'+String(id).padStart(3,'0');
-  function render(message){
-    const display=$('#retail-queue');display.replaceChildren();
-    if(queue.length)queue.forEach(id=>display.append(makeEl('b',customer(id))));
-    else display.append(makeEl('span','Tidak ada antrean','queue-empty'));
-    $('#retail-stock').textContent=stock;
-    $('#retail-cart').textContent=actions.length;
-    $('#retail-total').textContent=rupiah(actions.length*3500);
-    $('#retail-add').disabled=queue.length>=6;
-    $('#retail-serve').disabled=!queue.length;
-    $('#retail-scan').disabled=stock<=0;
-    $('#retail-undo').disabled=!actions.length;
-    $('#retail-status').textContent=message;
+function initRetailDemo() {
+  const demo = $("#retail-demo");
+  if (!demo) return;
+  let queue = [],
+    counter = 1,
+    stock = 120,
+    actions = [];
+  const customer = (id) => "R" + String(id).padStart(3, "0");
+  function render(message) {
+    const display = $("#retail-queue");
+    display.replaceChildren();
+    if (queue.length)
+      queue.forEach((id) => display.append(makeEl("b", customer(id))));
+    else display.append(makeEl("span", "Tidak ada antrean", "queue-empty"));
+    $("#retail-stock").textContent = stock;
+    $("#retail-cart").textContent = actions.length;
+    $("#retail-total").textContent = rupiah(actions.length * 3500);
+    $("#retail-add").disabled = queue.length >= 6;
+    $("#retail-serve").disabled = !queue.length;
+    $("#retail-scan").disabled = stock <= 0;
+    $("#retail-undo").disabled = !actions.length;
+    $("#retail-status").textContent = message;
   }
-  function reset(){
-    queue=[1,2,3];counter=4;stock=120;actions=[];
-    render('Adaptasi browser · produk dari InventoryData.java');
+  function reset() {
+    queue = [1, 2, 3];
+    counter = 4;
+    stock = 120;
+    actions = [];
+    render("Adaptasi browser · produk dari InventoryData.java");
   }
-  $('#retail-add').addEventListener('click',()=>{if(queue.length>=6)return;queue.push(counter++);render(customer(queue.at(-1))+' masuk di akhir antrean.')});
-  $('#retail-serve').addEventListener('click',()=>{if(!queue.length)return;const id=queue.shift();render(customer(id)+' dilayani terlebih dahulu (FIFO).')});
-  $('#retail-scan').addEventListener('click',()=>{if(stock<=0)return;stock--;actions.push('899006');render('Produk masuk cart; stok berkurang 1.')});
-  $('#retail-undo').addEventListener('click',()=>{if(!actions.length)return;actions.pop();stock++;render('Scan terakhir dibatalkan; stok kembali 1.')});
-  $('#retail-reset').addEventListener('click',reset);reset();
+  $("#retail-add").addEventListener("click", () => {
+    if (queue.length >= 6) return;
+    queue.push(counter++);
+    render(customer(queue.at(-1)) + " masuk di akhir antrean.");
+  });
+  $("#retail-serve").addEventListener("click", () => {
+    if (!queue.length) return;
+    const id = queue.shift();
+    render(customer(id) + " dilayani terlebih dahulu (FIFO).");
+  });
+  $("#retail-scan").addEventListener("click", () => {
+    if (stock <= 0) return;
+    stock--;
+    actions.push("899006");
+    render("Produk masuk cart; stok berkurang 1.");
+  });
+  $("#retail-undo").addEventListener("click", () => {
+    if (!actions.length) return;
+    actions.pop();
+    stock++;
+    render("Scan terakhir dibatalkan; stok kembali 1.");
+  });
+  $("#retail-reset").addEventListener("click", reset);
+  reset();
 }
 initRetailDemo();
-
