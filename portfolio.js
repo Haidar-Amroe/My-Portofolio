@@ -231,7 +231,7 @@ async function copyText(value, button) {
     const t = document.createElement("textarea");
     t.value = value;
     t.style.cssText = "position:fixed;left:-9999px;top:0";
-    document.body.append(t);
+    (button?.closest("dialog[open]") || document.body).append(t);
     t.select();
     try {
       copied = document.execCommand("copy");
@@ -879,14 +879,14 @@ const caseStudies = {
       ],
       [
         "Status",
-        "Konsep kompetisi tim. Fitur produksi, hasil validasi, dan pembagian kontribusi belum ditampilkan.",
+        "Proyek lomba tim yang belum selesai. Repo berisi konsep dan dokumentasi; belum ada aplikasi, hasil PoC, atau deployment.",
       ],
     ],
   },
   mystory: {
     type: "Personal project · Web exploration",
     title: "My Story",
-    summary: "Eksplorasi website portofolio personal menggunakan HTML dan CSS.",
+    summary: "Proyek HTML dan CSS untuk membuat mini portofolio personal.",
     tags: ["HTML", "CSS", "CSS Grid", "Flexbox", "Responsive Design"],
     blocks: [
       [
@@ -1229,8 +1229,21 @@ Object.assign(caseStudies, {
 caseStudies.medical.links = [
   ["Source code", "https://github.com/Haidar-Amroe/FATISDA-MEDICAL-CENTER"],
 ];
+// Verified source repositories for the smaller playground projects.
+caseStudies.margin.links = [["GitHub repository", "https://github.com/Haidar-Amroe/Cihuy-GDGOC-IPB"]];
+caseStudies.mystory.links = [["GitHub repository", "https://github.com/Haidar-Amroe/Haidar-Amroe.github.io"]];
+caseStudies.nexus.links = [["GitHub repository", "https://github.com/Haidar-Amroe/nexus-command-center"]];
+function dismissDialog(target) {
+  if (!target?.open) return;
+  if (!window.portfolioMotion?.closeDialog(target)) target.close();
+}
 const dialog = $("#case-dialog");
 let previousFocus = null;
+const caseGroups = [
+  ["heldkarp", "chaoscrt", "vct", "tasktics", "retail", "medical", "chess", "mathgame"],
+  ["margin", "mystory", "nexus"],
+  ["note-dp", "note-pointers", "note-thread"],
+];
 function makeEl(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -1253,7 +1266,9 @@ function openCase(key) {
     if (target) navigatePage(target.href);
     return;
   }
-  previousFocus = document.activeElement;
+  if (dialog.classList.contains("dialog-closing")) return;
+  const switching = dialog.open;
+  if (!switching) previousFocus = document.activeElement;
   $("#dialog-type").textContent = c.type;
   $("#dialog-title").textContent = c.title;
   $("#dialog-summary").textContent = c.summary;
@@ -1286,19 +1301,49 @@ function openCase(key) {
     });
     body.append(links);
   }
-  dialog.showModal();
-  window.portfolioMotion?.animateDialog(dialog);
+  const toolbar = makeEl("div", "", "case-toolbar");
+  const share = makeEl("button", "Salin link", "button outline case-share");
+  share.type = "button";
+  share.onclick = () => {
+    const target = sectionURL(owner === "projects" ? "projects" : key.startsWith("note-") ? "notes" : "playground", { case: key });
+    if (target) copyText(target.href, share);
+  };
+  toolbar.append(share);
+  const group = caseGroups.find((items) => items.includes(key)) || [key];
+  const index = group.indexOf(key);
+  const pagination = makeEl("div", "", "case-pagination");
+  const previous = makeEl("button", "\u2190 Sebelumnya", "button outline");
+  const next = makeEl("button", "Berikutnya \u2192", "button outline");
+  previous.type = next.type = "button";
+  previous.disabled = index === 0;
+  next.disabled = index === group.length - 1;
+  previous.onclick = () => openCase(group[index - 1]);
+  next.onclick = () => openCase(group[index + 1]);
+  const count = makeEl("span", (index + 1) + " / " + group.length, "case-count");
+  pagination.append(previous, count, next);
+  toolbar.append(pagination);
+  body.append(toolbar);
+  if (!switching) {
+    dialog.showModal();
+    window.portfolioMotion?.animateDialog(dialog);
+  } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    body.animate?.([{ opacity: .45, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+  }
   dialog.scrollTop = 0;
-  $("#close-dialog").focus();
+  if (switching) {
+    $("#dialog-title").setAttribute("tabindex", "-1");
+    $("#dialog-title").focus({ preventScroll: true });
+  } else $("#close-dialog").focus();
 }
 $$("[data-project]").forEach((b) =>
   b.addEventListener("click", () => openCase(b.dataset.project)),
 );
-$("#close-dialog").addEventListener("click", () => dialog.close());
+$("#close-dialog").addEventListener("click", () => dismissDialog(dialog));
 dialog.addEventListener("click", (e) => {
-  if (e.target === dialog) dialog.close();
+  if (e.target === dialog) dismissDialog(dialog);
 });
-dialog.addEventListener("close", () => previousFocus?.focus());
+dialog.addEventListener("cancel", (e) => { e.preventDefault(); dismissDialog(dialog); });
+dialog.addEventListener("close", () => previousFocus?.isConnected && previousFocus.focus({ preventScroll: true }));
 
 // Interactive demo: exact Held-Karp for the small, unconstrained Euclidean TSP.
 // The research solver is a distinct MCOP adaptation; benchmark evidence is shown separately.
@@ -1942,11 +1987,10 @@ function openLab(key) {
     if (target) navigatePage(target.href);
     return;
   }
-  if (labDialog.open) {
-    labCleanup();
-    labDialog.close();
-  }
-  labReturnFocus = document.activeElement;
+  if (labDialog.classList.contains("dialog-closing")) return;
+  const switching = labDialog.open;
+  if (switching) labCleanup();
+  else labReturnFocus = document.activeElement;
   $("#lab-dialog-title").textContent = labDescriptions[key][0];
   $("#lab-dialog-desc").textContent = labDescriptions[key][1];
   labBody.replaceChildren();
@@ -1958,61 +2002,68 @@ function openLab(key) {
     complexity: setupComplexity,
     logic: setupLogic,
   })[key]();
-  labDialog.showModal();
-  window.portfolioMotion?.animateDialog(labDialog);
+  if (!switching) {
+    labDialog.showModal();
+    window.portfolioMotion?.animateDialog(labDialog);
+  }
   labDialog.scrollTop = 0;
   $("#close-lab").focus();
 }
-$("#close-lab").onclick = () => labDialog.close();
+$("#close-lab").onclick = () => dismissDialog(labDialog);
 labDialog.addEventListener("click", (e) => {
-  if (e.target === labDialog) labDialog.close();
+  if (e.target === labDialog) dismissDialog(labDialog);
 });
+labDialog.addEventListener("cancel", (e) => { e.preventDefault(); dismissDialog(labDialog); });
 labDialog.addEventListener("close", () => {
   labCleanup();
   labCleanup = () => {};
-  labReturnFocus?.focus();
+  labReturnFocus?.isConnected && labReturnFocus.focus({ preventScroll: true });
 });
 $$("[data-lab]").forEach((b) =>
   b.addEventListener("click", () => openLab(b.dataset.lab)),
 );
+function setLabStatus(element, message, state = "idle") {
+  element.textContent = message;
+  element.dataset.state = state;
+}
+function labPulse(element, delay = 0) {
+  if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  element.animate?.([{ opacity: .55, transform: "scale(.96)" }, { opacity: 1, transform: "scale(1)" }],
+    { duration: 190, delay, easing: "ease-out" });
+}
 function setupSort() {
-  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="sort-algo">Algoritma</label><select id="sort-algo"><option value="bubble">Bubble Sort</option><option value="insertion">Insertion Sort</option></select></div><button class="button outline" id="sort-random">Acak</button><button class="button outline" id="sort-step">Step</button><button class="button" id="sort-play">▶ Play</button></div><div class="lab-output"><div id="sort-chart" class="sort-chart" role="img" aria-label="Visualisasi nilai array"></div></div><div class="lab-stat" id="sort-stat"></div><p class="lab-status" id="sort-status" aria-live="polite"></p>`;
-  let seed = Array.from(
-      { length: 9 },
-      () => 10 + Math.floor(Math.random() * 90),
-    ),
-    frames = [],
-    cursor = 0,
+  labBody.innerHTML = '<div class="lab-controls"><div class="lab-control"><label for="sort-algo">Algoritma</label><select id="sort-algo"><option value="bubble">Bubble Sort</option><option value="insertion">Insertion Sort</option></select></div><div class="lab-control lab-speed"><label for="sort-speed">Kecepatan <strong id="sort-speed-label">1×</strong></label><input type="range" id="sort-speed" min="1" max="5" value="3" step="1"></div><button class="button outline" id="sort-random">Acak</button><button class="button outline" id="sort-reset">Reset</button><button class="button outline" id="sort-step">Step</button><button class="button" id="sort-play">Play</button><button class="button outline" id="sort-replay">Replay</button></div><div class="lab-output"><div id="sort-chart" class="sort-chart" role="img" aria-label="Visualisasi nilai array"></div></div><div class="lab-progress"><progress id="sort-progress" aria-label="Progres sorting" value="0" max="1"></progress><div class="lab-stat" id="sort-stat"></div></div><p class="lab-status" id="sort-status" aria-live="polite"></p>';
+  const randomSeed = () => Array.from({ length: 9 }, () => 10 + Math.floor(Math.random() * 90));
+  let seed = randomSeed(), frames = [], cursor = 0, timer = null;
+  const chart = $("#sort-chart"), play = $("#sort-play"), speed = $("#sort-speed");
+  const bars = seed.map(() => {
+    const bar = makeEl("div", "", "sort-bar");
+    bar.append(makeEl("span"));
+    chart.append(bar);
+    return bar;
+  });
+  const delays = [440, 240, 120, 75, 40], speeds = ["0.25×", "0.5×", "1×", "1.5×", "3×"];
+  function stop() {
+    if (timer !== null) clearInterval(timer);
     timer = null;
-  const stop = () => {
-    clearInterval(timer);
-    timer = null;
-    $("#sort-play").textContent = "▶ Play";
-  };
-  labCleanup = () => {
-    clearInterval(timer);
-  };
+    play.textContent = "Play";
+    play.setAttribute("aria-pressed", "false");
+  }
+  labCleanup = stop;
   function render() {
-    const f = frames[cursor],
-      chart = $("#sort-chart");
-    chart.replaceChildren();
+    const f = frames[cursor];
     f.values.forEach((v, i) => {
-      const bar = makeEl(
-        "div",
-        "",
-        "sort-bar" + (f.active.includes(i) ? " active" : f.done ? " done" : ""),
-      );
+      const bar = bars[i];
+      bar.className = "sort-bar" + (f.active.includes(i) ? " active" : f.done ? " done" : "");
       bar.style.height = v + "%";
-      bar.append(makeEl("span", String(v)));
-      chart.append(bar);
+      bar.firstElementChild.textContent = String(v);
     });
     chart.setAttribute("aria-label", "Array: " + f.values.join(", "));
-    $("#sort-stat").textContent =
-      `Perbandingan: ${f.comparisons} · Pertukaran: ${f.moves} · Frame ${cursor + 1}/${frames.length}`;
-    $("#sort-status").textContent = f.done
-      ? "Selesai: data sudah terurut."
-      : "Bandingkan bar yang disorot; pertukaran dilakukan jika tidak berurutan.";
-    $("#sort-step").disabled = f.done;
+    $("#sort-stat").textContent = "Perbandingan: " + f.comparisons + " · Pertukaran: " + f.moves + " · Frame " + (cursor + 1) + "/" + frames.length;
+    $("#sort-progress").max = Math.max(1, frames.length - 1);
+    $("#sort-progress").value = cursor;
+    setLabStatus($("#sort-status"), f.done ? "Selesai: data sudah terurut." : "Bandingkan bar yang disorot; gunakan Step untuk satu langkah.", f.done ? "success" : "idle");
+    $("#sort-step").disabled = Boolean(f.done);
     if (f.done) stop();
   }
   function reset() {
@@ -2022,111 +2073,80 @@ function setupSort() {
     render();
   }
   function step() {
-    if (cursor < frames.length - 1) {
-      cursor++;
-      render();
-    }
+    if (cursor < frames.length - 1) { cursor++; render(); }
+  }
+  function start() {
+    if (cursor === frames.length - 1) { cursor = 0; render(); }
+    play.textContent = "Pause";
+    play.setAttribute("aria-pressed", "true");
+    timer = setInterval(step, delays[Number(speed.value) - 1]);
   }
   $("#sort-algo").onchange = reset;
-  $("#sort-random").onclick = () => {
-    seed = Array.from({ length: 9 }, () => 10 + Math.floor(Math.random() * 90));
-    reset();
-  };
-  $("#sort-step").onclick = () => {
-    stop();
-    step();
-  };
-  $("#sort-play").onclick = () => {
-    if (timer) {
-      stop();
-      return;
-    }
-    if (cursor === frames.length - 1) {
-      cursor = 0;
-      render();
-    }
-    $("#sort-play").textContent = "Ⅱ Pause";
-    timer = setInterval(step, 120);
+  $("#sort-random").onclick = () => { seed = randomSeed(); reset(); };
+  $("#sort-reset").onclick = reset;
+  $("#sort-step").onclick = () => { stop(); step(); };
+  play.onclick = () => timer !== null ? stop() : start();
+  $("#sort-replay").onclick = () => { reset(); start(); };
+  speed.oninput = () => {
+    $("#sort-speed-label").textContent = speeds[Number(speed.value) - 1];
+    if (timer !== null) { stop(); start(); }
   };
   reset();
 }
 function setupPath() {
-  const rows = 8,
-    cols = 12;
-  let start = 12,
-    end = 82,
-    walls = new Set([16, 28, 40, 52, 64, 76, 51, 50]),
-    result = null;
-  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="path-mode">Ubah sel</label><select id="path-mode"><option value="wall">Rintangan</option><option value="start">Titik awal</option><option value="end">Tujuan</option></select></div><button class="button outline" id="path-clear">Hapus dinding</button><button class="button" id="path-run">Cari rute →</button></div><div class="lab-output"><div class="path-board" id="path-board" aria-label="Grid pathfinding"></div></div><div class="path-legend"><span><i style="background:#2D6CDF"></i>Awal / tujuan</span><span><i style="background:#8593a7"></i>Dinding</span><span><i style="background:#355b8a"></i>Dikunjungi</span><span><i style="background:#DCC9A1"></i>Rute terpendek</span></div><p id="path-status" class="lab-status" aria-live="polite">Atur titik dan rintangan, lalu jalankan BFS.</p>`;
-  const board = $("#path-board");
-  board.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
-  function render() {
+  const rows = 8, cols = 12, initialWalls = [16,28,40,52,64,76,51,50];
+  let start = 12, end = 82, walls = new Set(initialWalls), result = null;
+  labBody.innerHTML = '<div class="lab-controls"><div class="lab-control"><label for="path-mode">Ubah sel</label><select id="path-mode"><option value="wall">Rintangan</option><option value="start">Titik awal</option><option value="end">Tujuan</option></select></div><button class="button outline" id="path-clear">Hapus dinding</button><button class="button outline" id="path-reset">Reset</button><button class="button" id="path-run">Cari rute →</button><button class="button outline" id="path-replay" disabled>Replay</button></div><div class="lab-output"><div class="path-board" id="path-board" aria-label="Grid pathfinding"></div></div><div class="path-legend"><span><i style="background:#2D6CDF"></i>Awal / tujuan</span><span><i style="background:#8593a7"></i>Dinding</span><span><i style="background:#355b8a"></i>Dikunjungi</span><span><i style="background:#DCC9A1"></i>Rute terpendek</span></div><p id="path-status" class="lab-status" aria-live="polite">Atur titik dan rintangan, lalu jalankan BFS.</p>';
+  const board = $("#path-board"), status = $("#path-status");
+  board.style.gridTemplateColumns = "repeat(" + cols + ",minmax(0,1fr))";
+  function render(animate = false) {
+    const visitedOrder = new Map(result ? [...result.visited].map((cell, i) => [cell,i]) : []);
+    const routeOrder = new Map(result ? result.path.map((cell,i) => [cell,i]) : []);
     board.replaceChildren();
+    $("#path-replay").disabled = !result;
     for (let index = 0; index < rows * cols; index++) {
-      const role =
-        index === start
-          ? "start"
-          : index === end
-            ? "end"
-            : walls.has(index)
-              ? "wall"
-              : result?.path.includes(index)
-                ? "route"
-                : result?.visited.has(index)
-                  ? "visited"
-                  : "";
-      const cell = makeEl(
-        "button",
-        role === "start" ? "S" : role === "end" ? "E" : "",
-        "path-cell" + (role ? " " + role : ""),
-      );
+      const role = index === start ? "start" : index === end ? "end" : walls.has(index) ? "wall" :
+        routeOrder.has(index) ? "route" : visitedOrder.has(index) ? "visited" : "";
+      const cell = makeEl("button", role === "start" ? "S" : role === "end" ? "E" : "", "path-cell" + (role ? " " + role : ""));
       cell.type = "button";
-      cell.setAttribute(
-        "aria-label",
-        `Baris ${Math.floor(index / cols) + 1}, kolom ${(index % cols) + 1}: ${role || "kosong"}`,
-      );
+      cell.setAttribute("aria-label", "Baris " + (Math.floor(index / cols) + 1) + ", kolom " + (index % cols + 1) + ": " + (role || "kosong"));
+      if (animate && (role === "visited" || role === "route")) {
+        cell.classList.add("path-reveal");
+        cell.style.setProperty("--lab-delay", (role === "route" ? 430 + Math.min(routeOrder.get(index) * 21, 300) : Math.min(visitedOrder.get(index) * 10, 400)) + "ms");
+      }
       cell.onclick = () => {
         const mode = $("#path-mode").value;
-        if (mode === "start") {
-          if (index === end) return;
-          start = index;
-          walls.delete(index);
-        } else if (mode === "end") {
-          if (index === start) return;
-          end = index;
-          walls.delete(index);
-        } else if (index !== start && index !== end) {
-          walls.has(index) ? walls.delete(index) : walls.add(index);
-        }
+        if (mode === "start") { if (index === end) return; start = index; walls.delete(index); }
+        else if (mode === "end") { if (index === start) return; end = index; walls.delete(index); }
+        else if (index !== start && index !== end) walls.has(index) ? walls.delete(index) : walls.add(index);
         result = null;
-        $("#path-status").textContent =
-          "Grid diperbarui. Jalankan BFS untuk menghitung kembali.";
+        setLabStatus(status, "Grid diperbarui. Jalankan BFS untuk menghitung kembali.");
         render();
-        board.children[index]?.focus();
+        board.children[index]?.focus({ preventScroll: true });
       };
       board.append(cell);
     }
   }
-  $("#path-clear").onclick = () => {
-    walls.clear();
-    result = null;
-    $("#path-status").textContent = "Semua dinding dihapus.";
-    render();
-  };
-  $("#path-run").onclick = () => {
+  function run() {
     result = bfsGrid(rows, cols, start, end, walls);
-    render();
-    $("#path-status").textContent = result.path.length
-      ? `Rute terpendek: ${result.path.length - 1} langkah · ${result.visited.size} sel dikunjungi.`
-      : `Tidak ada rute · ${result.visited.size} sel dikunjungi.`;
-  };
+    render(true);
+    setLabStatus(status, result.path.length
+      ? "Rute ditemukan: " + (result.path.length - 1) + " langkah · " + result.visited.size + " sel dikunjungi."
+      : "Tidak ada rute. Ubah rintangan atau titik tujuan · " + result.visited.size + " sel dikunjungi.", result.path.length ? "success" : "error");
+  }
+  $("#path-clear").onclick = () => { walls.clear(); result = null; setLabStatus(status, "Semua dinding dihapus."); render(); };
+  $("#path-reset").onclick = () => { start = 12; end = 82; walls = new Set(initialWalls); result = null; $("#path-mode").value = "wall"; setLabStatus(status, "Grid kembali ke kondisi awal."); render(); };
+  $("#path-run").onclick = run;
+  $("#path-replay").onclick = () => { if (result) render(true); };
   render();
 }
 function setupList() {
   const chain = new LinkedChain(["A", "B", "C"]);
-  labBody.innerHTML = `<form class="lab-controls" id="list-form"><div class="lab-control"><label for="list-input">Nilai node</label><input id="list-input" maxlength="14" placeholder="Contoh: X" required></div><button class="button" type="submit">+ Append</button><button class="button outline" id="list-remove-first" type="button">Hapus head</button><button class="button outline" id="list-reset" type="button">Reset</button></form><div class="lab-output"><div class="linked-display" id="linked-display"></div></div><div class="lab-stat" id="list-stats"></div><p class="lab-status" id="list-status" aria-live="polite">Setiap node menunjuk nilai berikutnya hingga NULL.</p>`;
-  function render() {
-    const display = $("#linked-display");
+  labBody.innerHTML = '<form class="lab-controls" id="list-form"><div class="lab-control"><label for="list-input">Nilai node</label><input id="list-input" maxlength="14" placeholder="Contoh: X" required></div><button class="button" type="submit">+ Append</button><button class="button outline" id="list-remove-first" type="button">Hapus head</button><button class="button outline" id="list-reset" type="button">Reset</button><button class="button outline" id="list-replay" type="button">Replay</button></form><div class="lab-output"><div class="linked-display" id="linked-display"></div></div><div class="lab-stat" id="list-stats"></div><p class="lab-status" id="list-status" aria-live="polite">Setiap node menunjuk nilai berikutnya hingga NULL.</p>';
+  let active = true, removal = null;
+  const display = $("#linked-display"), status = $("#list-status");
+  labCleanup = () => { active = false; removal?.cancel(); removal = null; };
+  function render(highlight = -1, replay = false) {
     display.replaceChildren();
     display.append(makeEl("span", "HEAD →", "next-arrow"));
     chain.values().forEach((v, i) => {
@@ -2135,139 +2155,109 @@ function setupList() {
       const del = makeEl("button", "×");
       del.type = "button";
       del.setAttribute("aria-label", "Hapus node " + (i + 1));
-      del.onclick = () => {
-        chain.removeAt(i);
-        $("#list-status").textContent =
-          `Node ${i + 1} dihapus; relasi next diperbarui.`;
-        render();
-      };
+      del.onclick = () => remove(i);
       node.append(del);
       display.append(node, makeEl("span", "→", "next-arrow"));
+      if (i === highlight || replay) labPulse(node, replay ? Math.min(i * 30, 240) : 0);
     });
     display.append(makeEl("span", "NULL", "next-arrow"));
-    $("#list-stats").textContent =
-      `Size: ${chain.size}  ·  Head: ${chain.head?.value ?? "NULL"}  ·  Tail: ${chain.tail?.value ?? "NULL"}`;
+    $("#list-stats").textContent = "Size: " + chain.size + " · Head: " + (chain.head?.value ?? "NULL") + " · Tail: " + (chain.tail?.value ?? "NULL");
     $("#list-remove-first").disabled = !chain.size;
+  }
+  function remove(index) {
+    if (removal || !active || index >= chain.size) return;
+    const node = $$(".linked-node", display)[index];
+    const hadFocus = node?.contains(document.activeElement);
+    const finish = () => {
+      removal = null;
+      if (!active) return;
+      chain.removeAt(index);
+      setLabStatus(status, "Node " + (index + 1) + " dihapus; relasi next diperbarui.", "success");
+      render(Math.min(index, chain.size - 1));
+      if (hadFocus) $("#list-input").focus({ preventScroll: true });
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !node?.animate) { finish(); return; }
+    removal = node.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.84)" }], { duration: 160, easing: "ease-in", fill: "both" });
+    removal.finished.then(finish, () => { removal = null; });
   }
   $("#list-form").onsubmit = (e) => {
     e.preventDefault();
+    if (removal) return;
     const v = $("#list-input").value.trim();
     if (!v) return;
-    if (chain.size >= 12) {
-      $("#list-status").textContent = "Lab dibatasi 12 node.";
-      return;
-    }
-    chain.append(v);
-    $("#list-input").value = "";
-    $("#list-status").textContent =
-      "Node ditambahkan di tail; next node baru bernilai NULL.";
-    render();
+    if (chain.size >= 12) { setLabStatus(status, "Lab dibatasi 12 node.", "error"); return; }
+    chain.append(v); $("#list-input").value = "";
+    setLabStatus(status, "Node ditambahkan di tail; next node baru bernilai NULL.", "success");
+    render(chain.size - 1);
   };
-  $("#list-remove-first").onclick = () => {
-    chain.removeAt(0);
-    $("#list-status").textContent = "Head bergeser ke node berikutnya.";
-    render();
-  };
+  $("#list-remove-first").onclick = () => remove(0);
   $("#list-reset").onclick = () => {
+    if (removal) return;
     while (chain.size) chain.removeAt(0);
-    ["A", "B", "C"].forEach((v) => chain.append(v));
-    $("#list-status").textContent = "Linked list kembali ke data awal.";
-    render();
+    ["A","B","C"].forEach((value) => chain.append(value));
+    setLabStatus(status, "Linked list kembali ke data awal.");
+    render(-1, true);
   };
+  $("#list-replay").onclick = () => { if (!removal) render(-1, true); };
   render();
 }
 function setupComplexity() {
-  labBody.innerHTML = `<div class="lab-control"><label for="complexity-n">Ukuran input n: <strong id="complexity-value">10</strong></label><input type="range" id="complexity-n" min="2" max="24" value="10" step="1"></div><div class="lab-output"><div class="complexity-list" id="complexity-list"></div></div><p class="lab-status">Panjang bar menggunakan skala log(1 + nilai) agar fungsi eksponensial dan fungsi kecil tetap terbaca. Ini pertumbuhan fungsi, bukan satuan waktu benchmark.</p>`;
-  function render() {
-    const n = Number($("#complexity-n").value),
-      values = [
-        ["1", 1],
-        ["log₂ n", Math.log2(n)],
-        ["n", n],
-        ["n log₂ n", n * Math.log2(n)],
-        ["n²", n * n],
-        ["2ⁿ", 2 ** n],
-      ],
-      max = Math.log1p(values.at(-1)[1]);
+  labBody.innerHTML = '<div class="lab-controls"><div class="lab-control"><label for="complexity-n">Ukuran input n: <strong id="complexity-value">10</strong></label><input type="range" id="complexity-n" min="2" max="24" value="10" step="1"></div><button class="button outline" id="complexity-reset">Reset</button><button class="button outline" id="complexity-replay">Replay</button></div><div class="lab-output"><div class="complexity-list" id="complexity-list"></div></div><p class="lab-status">Panjang bar menggunakan skala log(1 + nilai) agar fungsi eksponensial dan fungsi kecil tetap terbaca. Ini pertumbuhan fungsi, bukan satuan waktu benchmark.</p>';
+  const list = $("#complexity-list"), input = $("#complexity-n");
+  const labels = ["1","log2 n","n","n log2 n","n²","2ⁿ"];
+  const rows = labels.map((label) => {
+    const row = makeEl("div", "", "complexity-row"), track = makeEl("div", "", "complexity-track"), fill = makeEl("div", "", "complexity-fill"), num = makeEl("span", "", "complexity-num");
+    track.append(fill); row.append(makeEl("span", label), track, num); list.append(row);
+    return { fill, num };
+  });
+  function render(replay = false) {
+    const n = Number(input.value), values = [1, Math.log2(n), n, n*Math.log2(n), n*n, 2**n];
+    const max = Math.log1p(values.at(-1));
     $("#complexity-value").textContent = n;
-    const list = $("#complexity-list");
-    list.replaceChildren();
-    values.forEach(([label, value]) => {
-      const row = makeEl("div", "", "complexity-row"),
-        track = makeEl("div", "", "complexity-track"),
-        fill = makeEl("div", "", "complexity-fill");
-      fill.style.width = (100 * Math.log1p(value)) / max + "%";
-      track.append(fill);
-      row.append(
-        makeEl("span", label),
-        track,
-        makeEl(
-          "span",
-          value.toLocaleString("id-ID", { maximumFractionDigits: 2 }),
-          "complexity-num",
-        ),
-      );
-      list.append(row);
+    values.forEach((value,i) => {
+      rows[i].fill.style.width = (100*Math.log1p(value)/max) + "%";
+      rows[i].num.textContent = value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+      if (replay && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        rows[i].fill.animate?.([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 350, delay: i*25, easing: "ease-out" });
     });
   }
-  $("#complexity-n").oninput = render;
+  input.oninput = () => render();
+  $("#complexity-reset").onclick = () => { input.value = "10"; render(); };
+  $("#complexity-replay").onclick = () => render(true);
   render();
 }
 function setupLogic() {
-  let a = 0,
-    b = 0;
-  labBody.innerHTML = `<div class="lab-controls"><div class="lab-control"><label for="logic-gate">Gerbang</label><select id="logic-gate"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option><option>NOT</option></select></div><button class="bit-toggle" id="logic-a" aria-pressed="false">A: 0</button><button class="bit-toggle" id="logic-b" aria-pressed="false">B: 0</button></div><div class="lab-output"><div class="logic-output"><span id="logic-inputs">0, 0</span><span>→</span><span class="logic-chip" id="logic-chip">AND</span><span>→</span><span class="logic-result" id="logic-result">0</span></div></div><table class="truth-table"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table><p class="lab-status" id="logic-status" aria-live="polite"></p>`;
-  function render() {
-    const gate = $("#logic-gate").value,
-      unary = gate === "NOT",
-      value = gateValue(gate, a, b);
-    $("#logic-a").textContent = "A: " + a;
-    $("#logic-b").textContent = "B: " + b;
-    $("#logic-a").setAttribute("aria-pressed", String(!!a));
-    $("#logic-b").setAttribute("aria-pressed", String(!!b));
+  let a = 0, b = 0;
+  labBody.innerHTML = '<div class="lab-controls"><div class="lab-control"><label for="logic-gate">Gerbang</label><select id="logic-gate"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option><option>NOT</option></select></div><button class="bit-toggle" id="logic-a" aria-pressed="false">A: 0</button><button class="bit-toggle" id="logic-b" aria-pressed="false">B: 0</button><button class="button outline" id="logic-reset">Reset</button><button class="button outline" id="logic-replay">Replay</button></div><div class="lab-output"><div class="logic-output"><span id="logic-inputs">0, 0</span><span>→</span><span class="logic-chip" id="logic-chip">AND</span><span>→</span><span class="logic-result" id="logic-result">0</span></div></div><table class="truth-table"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table><p class="lab-status" id="logic-status" aria-live="polite"></p>';
+  function render(feedback = false) {
+    const gate = $("#logic-gate").value, unary = gate === "NOT", value = gateValue(gate,a,b);
+    $("#logic-a").textContent = "A: " + a; $("#logic-b").textContent = "B: " + b;
+    $("#logic-a").setAttribute("aria-pressed",String(!!a)); $("#logic-b").setAttribute("aria-pressed",String(!!b));
     $("#logic-b").disabled = unary;
-    $("#logic-inputs").textContent = unary ? String(a) : `${a}, ${b}`;
-    $("#logic-chip").textContent = gate;
-    $("#logic-result").textContent = value;
-    $("#truth-head").innerHTML = unary
-      ? "<tr><th>A</th><th>Output</th></tr>"
-      : "<tr><th>A</th><th>B</th><th>Output</th></tr>";
-    const tbody = $("#truth-body");
-    tbody.replaceChildren();
-    const combinations = unary
-      ? [
-          [0, 0],
-          [1, 0],
-        ]
-      : [
-          [0, 0],
-          [0, 1],
-          [1, 0],
-          [1, 1],
-        ];
-    combinations.forEach(([x, y]) => {
-      const tr = makeEl(
-        "tr",
-        "",
-        x === a && (unary || y === b) ? "active" : "",
-      );
-      tr.append(makeEl("td", String(x)));
-      if (!unary) tr.append(makeEl("td", String(y)));
-      tr.append(makeEl("td", String(gateValue(gate, x, y))));
+    $("#logic-inputs").textContent = unary ? String(a) : a + ", " + b;
+    $("#logic-chip").textContent = gate; $("#logic-result").textContent = value;
+    $("#logic-result").dataset.value = value;
+    $("#truth-head").innerHTML = unary ? "<tr><th>A</th><th>Output</th></tr>" : "<tr><th>A</th><th>B</th><th>Output</th></tr>";
+    const tbody = $("#truth-body"); tbody.replaceChildren();
+    const combinations = unary ? [[0,0],[1,0]] : [[0,0],[0,1],[1,0],[1,1]];
+    combinations.forEach(([x,y]) => {
+      const selected = x === a && (unary || y === b);
+      const tr = makeEl("tr", "", selected ? "active" : "");
+      tr.append(makeEl("td",String(x)));
+      if (!unary) tr.append(makeEl("td",String(y)));
+      tr.append(makeEl("td",String(gateValue(gate,x,y))));
+      if (selected) tr.setAttribute("aria-current","true");
       tbody.append(tr);
+      if (selected && feedback) labPulse(tr);
     });
-    $("#logic-status").textContent =
-      `${gate} dengan input ${unary ? a : a + ", " + b} menghasilkan ${value}. Baris yang sesuai disorot.`;
+    setLabStatus($("#logic-status"),gate + " dengan input " + (unary ? a : a + ", " + b) + " menghasilkan " + value + ". Baris yang sesuai disorot.");
+    if (feedback) { labPulse($("#logic-inputs")); labPulse($("#logic-result"),80); }
   }
-  $("#logic-gate").onchange = render;
-  $("#logic-a").onclick = () => {
-    a = 1 - a;
-    render();
-  };
-  $("#logic-b").onclick = () => {
-    b = 1 - b;
-    render();
-  };
+  $("#logic-gate").onchange = () => render(true);
+  $("#logic-a").onclick = () => { a = 1-a; render(true); };
+  $("#logic-b").onclick = () => { b = 1-b; render(true); };
+  $("#logic-reset").onclick = () => { a = b = 0; $("#logic-gate").value = "AND"; render(true); };
+  $("#logic-replay").onclick = () => render(true);
   render();
 }
 
@@ -2351,6 +2341,9 @@ const paletteCommands = [
     "Proyek • Konsep Pemrograman",
     () => openCase("mathgame"),
   ],
+  ["MarginGuard AI", "Eksperimen", () => openCase("margin")],
+  ["My Story / HTML mini portfolio", "Eksperimen", () => openCase("mystory")],
+  ["NEXUS PC Command Center", "Eksperimen", () => openCase("nexus")],
   ...Object.entries(labDescriptions).map(([key, data]) => [
     data[0],
     "Coding lab",
@@ -2376,56 +2369,138 @@ const paletteCommands = [
     () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true),
   ],
 ];
-function selectPalette(index) {
+const paletteRecentKey = "haidar-palette-recent-v1";
+const paletteGroupOrder = ["Navigasi", "Proyek", "Eksperimen", "Coding Lab", "Catatan", "Aksi"];
+const paletteGroup = (entry) => {
+  const group = entry[1];
+  if (group === "Halaman" || group === "Section") return "Navigasi";
+  if (group.startsWith("Proyek")) return "Proyek";
+  if (group === "Coding lab") return "Coding Lab";
+  if (group === "Eksperimen" || group === "Catatan") return group;
+  return "Aksi";
+};
+function readPaletteRecent() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(paletteRecentKey) || "[]");
+    if (Array.isArray(stored)) return stored.filter((label) => typeof label === "string").slice(0, 5);
+  } catch (_) {}
+  return [];
+}
+let paletteRecent = readPaletteRecent();
+function rememberPalette(entry) {
+  paletteRecent = [entry[0], ...paletteRecent.filter((label) => label !== entry[0])].slice(0, 5);
+  try { localStorage.setItem(paletteRecentKey, JSON.stringify(paletteRecent)); } catch (_) {}
+}
+function normalizePalette(value) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function paletteScore(entry, query) {
+  const title = normalizePalette(entry[0]), text = normalizePalette(entry[0] + " " + entry[1] + " " + paletteGroup(entry));
+  if (!query) return 0;
+  if (title === query) return 0;
+  if (title.startsWith(query)) return 1;
+  if (title.includes(query)) return 2;
+  if (text.includes(query)) return 3;
+  const words = text.split(" ");
+  let score = 4;
+  for (const term of query.split(" ")) {
+    if (words.some((word) => word.startsWith(term))) { score += 1; continue; }
+    if (term.length < 3) return Infinity;
+    const limit = term.length < 6 ? 1 : 2;
+    const distance = Math.min(...words.map((word) => editDistance(term, word)));
+    if (distance > limit) return Infinity;
+    score += 3 + distance;
+  }
+  return score;
+}
+function selectPalette(index, scroll = true) {
   if (!paletteResults.length) return;
   paletteIndex = (index + paletteResults.length) % paletteResults.length;
-  $$(".palette-item", paletteList).forEach((b, i) =>
+  const options = $$(".palette-item", paletteList);
+  options.forEach((b, i) =>
     b.setAttribute("aria-selected", String(i === paletteIndex)),
   );
-  paletteInput.setAttribute(
-    "aria-activedescendant",
-    "palette-item-" + paletteIndex,
-  );
-  paletteList.children[paletteIndex]?.scrollIntoView({ block: "nearest" });
+  paletteInput.setAttribute("aria-activedescendant", "palette-item-" + paletteIndex);
+  if (scroll) options[paletteIndex]?.scrollIntoView({ block: "nearest" });
 }
 function runPalette(index) {
   const result = paletteResults[index];
-  if (!result) return;
+  if (!result || paletteDialog.classList.contains("dialog-closing")) return;
+  rememberPalette(result);
   paletteExecuted = true;
+  // Close synchronously to preserve user activation for GitHub/Instagram links.
   paletteDialog.close();
   if (paletteReturn?.isConnected) paletteReturn.focus({ preventScroll: true });
   result[2]();
 }
 function renderPalette() {
-  const q = paletteInput.value.trim().toLowerCase();
-  paletteResults = paletteCommands.filter((c) =>
-    `${c[0]} ${c[1]}`.toLowerCase().includes(q),
-  );
+  const query = normalizePalette(paletteInput.value);
+  const ranked = paletteCommands.map((entry) => ({ entry, score: paletteScore(entry, query) }))
+    .filter(({ score }) => Number.isFinite(score)).sort((a,b) => a.score - b.score);
+  const sections = [];
+  const used = new Set();
+  if (!query) {
+    const recent = paletteRecent.map((label) => paletteCommands.find((entry) => entry[0] === label)).filter(Boolean);
+    if (recent.length) {
+      sections.push(["Terakhir digunakan", recent]);
+      recent.forEach((entry) => used.add(entry));
+    }
+  }
+  const grouped = new Map();
+  ranked.forEach(({ entry }) => {
+    if (used.has(entry)) return;
+    const group = paletteGroup(entry);
+    if (!grouped.has(group)) grouped.set(group, []);
+    grouped.get(group).push(entry);
+  });
+  const order = query ? [...grouped.keys()] : paletteGroupOrder;
+  order.forEach((group) => {
+    if (grouped.get(group)?.length) sections.push([group, grouped.get(group)]);
+  });
   paletteList.replaceChildren();
+  paletteResults = [];
   paletteIndex = 0;
-  paletteResults.forEach(([label, group], i) => {
-    const b = makeEl("button", "", "palette-item");
-    b.type = "button";
-    b.id = "palette-item-" + i;
-    b.setAttribute("role", "option");
-    b.append(makeEl("span", label), makeEl("small", group + " ↵"));
-    b.onclick = () => runPalette(i);
-    paletteList.append(b);
+  sections.forEach(([group, entries]) => {
+    const section = makeEl("div", "", "palette-group");
+    section.setAttribute("role", "group");
+    section.setAttribute("aria-label", group);
+    const heading = makeEl("div", group, "palette-group-title");
+    heading.setAttribute("aria-hidden", "true");
+    section.append(heading);
+    entries.forEach((entry) => {
+      const i = paletteResults.push(entry) - 1;
+      const [label, category] = entry;
+      const b = makeEl("button", "", "palette-item");
+      b.type = "button";
+      b.id = "palette-item-" + i;
+      b.setAttribute("role", "option");
+      b.tabIndex = -1;
+      b.append(makeEl("span", label, "palette-option-label"), makeEl("small", category), makeEl("span", "\u21b5", "palette-enter-hint"));
+      b.lastElementChild.setAttribute("aria-hidden", "true");
+      b.onclick = () => runPalette(i);
+      b.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") selectPalette(i, false); });
+      section.append(b);
+    });
+    paletteList.append(section);
   });
   if (!paletteResults.length) {
-    paletteList.append(makeEl("p", "Tidak ada hasil.", "empty"));
+    paletteList.append(makeEl("p", "Tidak ada hasil. Coba judul atau kategori lain.", "empty"));
     paletteInput.removeAttribute("aria-activedescendant");
   } else selectPalette(0);
+  paletteList.scrollTop = 0;
+  const status = $(".palette-result-count", paletteDialog);
+  if (status) status.textContent = paletteResults.length + " hasil";
 }
 function openPalette() {
   if (paletteDialog.open) {
-    paletteDialog.close();
+    dismissDialog(paletteDialog);
     return;
   }
   if (labDialog.open || dialog.open) return;
   paletteReturn = document.activeElement;
   paletteExecuted = false;
   paletteInput.value = "";
+  paletteInput.setAttribute("aria-expanded", "true");
   renderPalette();
   paletteDialog.showModal();
   window.portfolioMotion?.animateDialog(paletteDialog);
@@ -2434,6 +2509,7 @@ function openPalette() {
 $("#palette-open").addEventListener("click", openPalette);
 paletteInput.addEventListener("input", renderPalette);
 paletteInput.addEventListener("keydown", (e) => {
+  if (e.isComposing) return;
   if (e.key === "ArrowDown") {
     e.preventDefault();
     selectPalette(paletteIndex + 1);
@@ -2445,11 +2521,16 @@ paletteInput.addEventListener("keydown", (e) => {
     runPalette(paletteIndex);
   }
 });
+const paletteCount = makeEl("span", "", "palette-result-count");
+paletteCount.setAttribute("role", "status");
+$(".palette-footer", paletteDialog).append(paletteCount);
+paletteDialog.addEventListener("cancel", (e) => { e.preventDefault(); dismissDialog(paletteDialog); });
 paletteDialog.addEventListener("close", () => {
+  paletteInput.setAttribute("aria-expanded", "false");
   if (!paletteExecuted) paletteReturn?.focus({ preventScroll: true });
 });
 paletteDialog.addEventListener("click", (e) => {
-  if (e.target === paletteDialog) paletteDialog.close();
+  if (e.target === paletteDialog) dismissDialog(paletteDialog);
 });
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -2759,7 +2840,7 @@ function initNavIndicator() {
   move(active);
 }
 initNavIndicator();
-$("#palette-close")?.addEventListener("click", () => paletteDialog.close());
+$("#palette-close")?.addEventListener("click", () => dismissDialog(paletteDialog));
 
 // A fixed back-to-top action appears only after the visitor scrolls.
 const topButton = makeEl("button", "↑", "back-to-top");

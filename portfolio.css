@@ -4694,3 +4694,196 @@ html.theme-transition .timeline li::before { transition: background-color 300ms 
     background-repeat: repeat;
   }
 }
+
+
+/* Project cards: consistent hierarchy and clearly distinguished actions. */
+.project-info { gap: 13px; }
+.project-info .eyebrow {
+  line-height: 1.4;
+  letter-spacing: .045em;
+  font-size: .68rem;
+}
+.project-info > h3 { line-height: 1.12; }
+.project-info > p { line-height: 1.6; }
+.project-info .contrib {
+  border-left: 2px solid var(--blue);
+  padding-left: 12px;
+}
+.project-info .contrib strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent-text);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.project-info .tags { align-items: flex-start; gap: 6px; }
+.project-footer, .lab-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.project-footer .case-action, .lab-card-actions .case-action {
+  flex: 1 1 auto;
+  justify-content: space-between;
+  min-width: 0;
+  white-space: nowrap;
+}
+.project-footer .repo-action, .lab-card-actions .repo-action {
+  flex: 0 0 auto;
+  padding-inline: 12px;
+  white-space: nowrap;
+  font-size: .8rem;
+}
+.project-featured .project-info .eyebrow { color: var(--accent-text); }
+.project-featured .case-action {
+  background: var(--sand);
+  color: var(--navy);
+}
+.project-featured .case-action:hover { background: var(--cream); }
+.lab-card .lab-context {
+  color: var(--muted);
+  font: 600 .75rem/1.5 var(--mono);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+}
+.lab-card-actions .case-action { background: var(--blue); border-color: var(--blue); color: #fff; }
+.lab-card-actions .case-action:hover { background: #255bc0; }
+.action-arrow {
+  display: inline-block;
+  font-size: .95em;
+  transition: transform 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.case-action, .repo-action):hover .action-arrow { transform: translate(2px,-2px); }
+}
+
+/* Project details: share, navigate within the current collection, and dismiss smoothly. */
+.case-toolbar {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.case-share { justify-self: start; }
+.case-pagination {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 9px;
+}
+.case-pagination .button { min-width: 0; }
+.case-count { font: 600 .76rem var(--mono); color: var(--muted); white-space: nowrap; }
+.case-pagination button:disabled { opacity: .45; cursor: default; }
+.case-pagination button:disabled:hover { background: transparent; transform: none; border-color: var(--line); }
+dialog.dialog-closing { animation: none !important; pointer-events: none; }
+dialog.dialog-closing::backdrop { animation: dialog-backdrop-out 240ms ease-out both; }
+@keyframes dialog-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes case-sheet-in {
+  from { opacity: .3; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 780px) {
+  #case-dialog {
+    inset: auto 0 0;
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 23px 23px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+  }
+  #case-dialog[open] { animation: case-sheet-in 280ms cubic-bezier(.22,1,.36,1) both; }
+  #case-dialog .dialog-top { padding-top: 23px; }
+  #case-dialog .dialog-body { gap: 18px; }
+  .case-pagination .button { font-size: .72rem; padding-inline: 8px; }
+}
+
+/* Command palette: distinct groups and a clear active keyboard result. */
+.palette-group {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.palette-group + .palette-group { margin-top: 8px; }
+.palette-group-title {
+  padding: 8px 10px 3px;
+  color: var(--muted);
+  font: 600 .68rem/1.4 var(--mono);
+  letter-spacing: .025em;
+}
+.palette-item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,115px) 20px;
+  gap: 8px;
+  min-height: 44px;
+}
+.palette-option-label { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.palette-item small { text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-enter-hint { opacity: 0; color: var(--accent-text); text-align: center; font: 700 .86rem var(--mono); }
+.palette-item[aria-selected="true"] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 10%, var(--card));
+}
+.palette-item[aria-selected="true"] .palette-enter-hint { opacity: 1; }
+.palette-footer { flex-wrap: wrap; }
+.palette-result-count { color: var(--accent-text); margin-left: auto; }
+@media (max-width: 480px) {
+  .palette-item { grid-template-columns: minmax(0,1fr) minmax(0,76px) 15px; gap: 5px; }
+  .palette-item small { font-size: .58rem; }
+  .project-footer .case-action, .lab-card-actions .case-action { font-size: .8rem; padding-inline: 11px; }
+}
+
+/* Coding lab: controls, progress and feedback share a visual language. */
+.lab-controls { align-items: end; }
+.lab-speed { flex: 1 1 120px; min-width: 110px; }
+.lab-progress { display: grid; gap: 8px; }
+.lab-progress progress { width: 100%; height: 8px; accent-color: var(--blue); border-radius: 8px; }
+.lab-status[data-state] {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.lab-status[data-state="success"] { border-left: 3px solid var(--blue); color: var(--accent-text); }
+.lab-status[data-state="error"] { border-left: 3px solid var(--sand); color: var(--text); }
+.sort-bar { transition: height 110ms ease-out, background-color 150ms ease; }
+.path-cell.path-reveal { animation: path-step 180ms ease-out var(--lab-delay,0ms) both; }
+@keyframes path-step {
+  from { opacity: .22; transform: scale(.86); }
+  to { opacity: 1; transform: scale(1); }
+}
+.complexity-fill { transform-origin: left center; transition: width 180ms ease-out; }
+.logic-result {
+  min-width: 48px;
+  padding: 3px 8px;
+  text-align: center;
+  border: 1px solid #42678e;
+  border-radius: 8px;
+}
+.logic-result[data-value="1"] { background: var(--sand); color: var(--navy); }
+.logic-result[data-value="0"] { background: #12355b; color: var(--cream); }
+
+/* Consistent short press/hover feedback without affecting layout animation. */
+:is(.button, .project-action, .icon-button, .filter, .bit-toggle, .palette-item,
+  .term-shortcuts button, .dialog-close, .palette-close, .linked-node button, .terminal-completion, .term-suggestions button) {
+  transition: transform 140ms ease, background-color 180ms ease, color 180ms ease,
+    border-color 180ms ease, box-shadow 180ms ease;
+}
+:is(.button, .project-action, .icon-button, .filter, .bit-toggle, .palette-item,
+  .term-shortcuts button, .dialog-close, .palette-close, .linked-node button, .terminal-completion, .term-suggestions button):not(:disabled):active {
+  transform: scale(.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.button, .project-action, .icon-button, .filter, .bit-toggle, .palette-item,
+    .term-shortcuts button, .dialog-close, .palette-close, .linked-node button,
+    .terminal-completion, .term-suggestions button, .action-arrow, .sort-bar, .complexity-fill) {
+    transition: none !important;
+  }
+  #case-dialog[open], dialog.dialog-closing::backdrop, .path-cell.path-reveal { animation: none !important; }
+}

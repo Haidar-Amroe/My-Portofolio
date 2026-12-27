@@ -120,12 +120,46 @@
         clearMotion(dialog);
       });
     }
-    gsap.fromTo(dialog, { opacity: 0, y: 9, scale: 0.985 }, {
+    const sheet = dialog.id === "case-dialog" && matchMedia("(max-width: 780px)").matches;
+    gsap.fromTo(dialog, { opacity: 0, y: sheet ? 28 : 9, scale: sheet ? 1 : 0.985 }, {
       opacity: 1, y: 0, scale: 1, duration: 0.28, ease: "power2.out",
       overwrite: "auto", clearProps: "opacity,transform",
       onComplete: () => clearMotion(dialog),
       onInterrupt: () => clearMotion(dialog),
     });
+    return true;
+  }
+
+  // Preserve native dialog focus/ Escape semantics; delay only deliberate dismissal.
+  const closingDialogs = new WeakMap();
+  function closeDialog(dialog) {
+    if (!dialog?.open) return false;
+    if (closingDialogs.has(dialog)) return true;
+    if (reduced.matches || typeof dialog.animate !== "function") return false;
+    window.gsap?.killTweensOf(dialog);
+    clearMotion(dialog);
+    const sheet = dialog.id === "case-dialog" && matchMedia("(max-width: 780px)").matches;
+    const token = {};
+    closingDialogs.set(dialog, token);
+    dialog.classList.add("dialog-closing");
+    let animation, timer;
+    const finish = () => {
+      if (closingDialogs.get(dialog) !== token) return;
+      closingDialogs.delete(dialog);
+      clearTimeout(timer);
+      animation?.cancel();
+      dialog.classList.remove("dialog-closing");
+      if (dialog.open) dialog.close();
+    };
+    try {
+      animation = dialog.animate(
+        [{ opacity: 1, transform: "none" },
+         { opacity: 0, transform: sheet ? "translateY(32px)" : "translateY(8px) scale(.985)" }],
+        { duration: 240, easing: "cubic-bezier(.4,0,1,1)", fill: "both" },
+      );
+      animation.finished.then(finish, finish);
+      timer = setTimeout(finish, 290);
+    } catch (_) { finish(); }
     return true;
   }
 
@@ -264,7 +298,7 @@
   }
 
   window.portfolioMotion = {
-    leavePage, resetPage, revealCard, finishCardReveal, animateDialog, scrollTo,
+    leavePage, resetPage, revealCard, finishCardReveal, animateDialog, closeDialog, scrollTo,
     get engines() { return { gsap: hasGSAP(), lenis: Boolean(lenis) }; },
   };
   syncEngine();
