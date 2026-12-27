@@ -226,6 +226,43 @@
     if (event.persisted) { resetPage(); syncLenis(); }
   });
 
+  // Decorative hero textures run only when their own surfaces are visible.
+  // Keep the static heading and CTA when CSS clipping or motion is unavailable.
+  function initGoldenPetals() {
+    const targets = [...document.querySelectorAll(".petal-name, .petal-cta")];
+    if (!targets.length) return;
+    const visible = new Set();
+    let suspended = false;
+    const forced = matchMedia("(forced-colors: active)");
+    const sync = () => {
+      const enabled = !suspended && !reduced.matches && !forced.matches && !document.hidden;
+      targets.forEach((target) =>
+        target.classList.toggle("petals-active", enabled && visible.has(target)),
+      );
+    };
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        });
+        sync();
+      }, { threshold: 0.01 });
+      targets.forEach((target) => observer.observe(target));
+    } else {
+      // Native SVG animation still works if an older browser lacks observation.
+      targets.forEach((target) => visible.add(target));
+    }
+
+    reduced.addEventListener("change", sync);
+    forced.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pagehide", () => { suspended = true; sync(); });
+    window.addEventListener("pageshow", () => { suspended = false; sync(); });
+    sync();
+  }
+
   window.portfolioMotion = {
     leavePage, resetPage, revealCard, finishCardReveal, animateDialog, scrollTo,
     get engines() { return { gsap: hasGSAP(), lenis: Boolean(lenis) }; },
@@ -233,4 +270,5 @@
   syncEngine();
   enterPage();
   syncLenis();
+  initGoldenPetals();
 })();

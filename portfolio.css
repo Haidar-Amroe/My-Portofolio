@@ -4662,3 +4662,35 @@ html.theme-transition .timeline li::before { transition: background-color 300ms 
   .timeline-motion::after { background: Highlight; }
   .timeline-motion li.milestone-reached::before { background: Highlight; outline-color: Highlight; }
 }
+
+/* Golden petals: decorative SVG textures, clipped by the actual glyphs
+   or the CTA background. The normal text and link always remain intact. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .hero-main h1 .petal-name.petals-active {
+      background-color: var(--sand);
+      background-image: url("assets/golden-petals-text.svg");
+      background-size: 248px 104px;
+      background-position: center center;
+      background-repeat: repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .hero-main h1 .petal-name.petals-active::selection {
+      background: var(--ink);
+      color: var(--cream);
+      -webkit-text-fill-color: var(--cream);
+    }
+  }
+  .hero-main .button.petal-cta.petals-active {
+    /* As a real CSS background, the texture is painted beneath the label. */
+    background-image: url("assets/golden-petals-button.svg");
+    background-size: 168px 48px;
+    background-position: center center;
+    background-repeat: repeat;
+  }
+}
